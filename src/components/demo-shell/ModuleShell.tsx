@@ -10,11 +10,11 @@ import { MobileBar } from "./MobileBar";
 export function ModuleShell({ children }: { children: React.ReactNode }) {
   return (
     <DemoProvider>
-      <div className="h-dvh w-screen flex flex-col bg-white text-gray-900 antialiased overflow-hidden">
+      <div className="h-dvh w-screen flex flex-col bg-[#FAFAF7] text-[#ECEDEF] antialiased overflow-hidden">
         <MobileBar />
         <div className="flex-1 flex min-h-0">
           <Sidebar />
-          <main className="flex-1 min-w-0 min-h-0 relative overflow-hidden bg-white">
+          <main className="flex-1 min-w-0 min-h-0 relative overflow-hidden bg-[#FAFAF7]">
             {children}
           </main>
         </div>

@@ -6,7 +6,7 @@ import { fakeAddress } from "@/data/tokens";
 import { useSpeed } from "@/context/DemoContext";
 import { wait } from "@/utils/timing";
 import { CheckIcon } from "@/components/icons";
-import { BRAND, POPX, SHADOW } from "@/lib/tokens";
+import { D, SIGNAL, POPX } from "@/lib/tokens";
 import { DopeLogo } from "./PaymentIntro";
 import { formatCents } from "./products";
 import { shortenAddress } from "./popxTokens";
@@ -15,12 +15,17 @@ type Stage = "request" | "sent" | "approving" | "settled";
 
 const COUNTDOWN_SECONDS = 600;
 
+// Blue used only for the "waiting" status dot — a small semantic chip color.
+const WAIT_BLUE = "#5AA9FF";
+
 // Dope-branded payment widget. Two modes:
 // - kiosk (default)              → scan-only. Auto-advances as if the customer
 //                                  scanned with their Dope app.
 // - enableHandleInput (online)   → adds a "Drop your Dope handle" input that
 //                                  pushes a request to the app. Either route
 //                                  converges on approving → settled.
+// Clean light card for the light suite — near-black ink, a hairline-framed
+// scannable QR medallion, and Dope's black identity kept as small accents.
 export function DopeQRPay({
   amountCents,
   recipient,
@@ -90,68 +95,91 @@ export function DopeQRPay({
 
   return (
     <div
-      className="flex flex-col items-center gap-5 w-full max-w-[380px] mx-auto bg-white border border-gray-200 rounded-2xl px-6 py-6"
-      style={{ boxShadow: SHADOW.card }}
+      className="flex flex-col items-center gap-5 w-full max-w-[380px] mx-auto rounded-2xl px-6 py-6"
+      style={{
+        background: D.surface,
+        border: `1px solid ${D.line}`,
+        boxShadow:
+          "0 1px 0 rgba(255,255,255,0.7) inset, 0 18px 44px -22px rgba(16,24,40,0.28)",
+      }}
     >
-      <div className="flex items-center gap-2">
-        <DopeLogo size={22} />
-        <span className="text-[15px] font-extrabold tracking-tight text-gray-900">
+      <div
+        className="inline-flex items-center gap-2 rounded-full pl-1.5 pr-3 py-1"
+        style={{ background: POPX.black }}
+      >
+        <span
+          className="w-6 h-6 rounded-full flex items-center justify-center"
+          style={{ background: "#fff" }}
+        >
+          <DopeLogo size={16} />
+        </span>
+        <span className="text-[13px] font-extrabold tracking-[-0.01em]" style={{ color: "#fff" }}>
           Pay with Dope
         </span>
       </div>
 
       <div className="text-center">
-        <p className="text-[10px] uppercase tracking-[0.16em] font-semibold text-gray-400">
+        <p className="font-mono text-[10px] uppercase tracking-[0.16em]" style={{ color: D.faint }}>
           {stage === "settled" ? "Paid" : "Amount due"}
         </p>
-        <p className="mt-1 text-[36px] font-extrabold tabular-nums tracking-tight text-gray-900 leading-none">
+        <p
+          className="mt-1 tabular-nums leading-none"
+          style={{ fontSize: 34, fontWeight: 700, letterSpacing: "-0.03em", color: D.text }}
+        >
           {formatCents(amountCents)}
         </p>
-        <p className="mt-1 text-[12px] text-gray-500">to {recipient}</p>
+        <p className="mt-1 text-[12px]" style={{ color: D.dim }}>to {recipient}</p>
       </div>
 
       {/* QR is only shown in "request" — once a request is sent or being
-          approved we replace it with a focused pending state. */}
+          approved we replace it with a focused pending state. A light medallion
+          keeps the code high-contrast and scannable on the black card. */}
       {stage === "request" ? (
         <>
-          <div className="relative">
-            <FakeQR seed={address} size={196} />
-            <div
-              className="absolute inset-0 flex items-center justify-center"
-              aria-hidden
-            >
-              <span
-                className="w-12 h-12 rounded-xl flex items-center justify-center bg-white border border-gray-200"
-                style={{ boxShadow: SHADOW.subtle }}
-              >
-                <DopeLogo size={28} />
-              </span>
+          <div className="relative rounded-2xl" style={{ background: "#FFFFFF", border: `1px solid ${D.line}`, padding: 14 }}>
+            <div className="relative">
+              <FakeQR seed={address} size={208} />
+              <div className="absolute inset-0 flex items-center justify-center" aria-hidden>
+                <span
+                  className="flex items-center justify-center"
+                  style={{
+                    width: 52,
+                    height: 52,
+                    borderRadius: 14,
+                    background: POPX.black,
+                    boxShadow: "0 0 0 2px #fff",
+                  }}
+                >
+                  <DopeLogo size={30} />
+                </span>
+              </div>
             </div>
+            <CornerBrackets />
           </div>
-          <p className="text-[11px] text-gray-500 -mt-1">
+          <p className="text-[12px] -mt-1" style={{ color: D.dim }}>
             Scan with your Dope app to pay
           </p>
 
           {enableHandleInput && (
             <>
               <div className="flex items-center gap-3 w-full">
-                <div className="flex-1 h-px bg-gray-200" />
-                <span className="text-[11px] font-medium text-gray-400">or</span>
-                <div className="flex-1 h-px bg-gray-200" />
+                <div className="flex-1 h-px" style={{ background: D.line }} />
+                <span className="font-mono text-[11px]" style={{ color: D.faint }}>or</span>
+                <div className="flex-1 h-px" style={{ background: D.line }} />
               </div>
 
-              <form
-                onSubmit={submitHandle}
-                className="w-full flex flex-col gap-2"
-              >
-                <label className="text-[10px] uppercase tracking-[0.16em] font-semibold text-gray-400">
+              <form onSubmit={submitHandle} className="w-full flex flex-col gap-2">
+                <label className="font-mono text-[10px] uppercase tracking-[0.16em]" style={{ color: D.faint }}>
                   Send request to a Dope handle
                 </label>
                 <div
-                  className="flex items-stretch rounded-lg border border-gray-200 bg-white overflow-hidden focus-within:border-gray-400 transition-colors"
-                  style={{ boxShadow: SHADOW.subtle }}
+                  className="flex items-stretch rounded-lg overflow-hidden transition-colors"
+                  style={{ background: D.surface2, border: `1px solid ${D.line}` }}
                 >
-                  <span className="flex items-center px-3 text-[14px] text-gray-400 font-medium border-r border-gray-100 select-none">
+                  <span
+                    className="flex items-center px-3 text-[14px] font-medium select-none"
+                    style={{ color: D.faint, borderRight: `1px solid ${D.line}` }}
+                  >
                     @
                   </span>
                   <input
@@ -161,21 +189,23 @@ export function DopeQRPay({
                     value={handle}
                     onChange={(e) => setHandle(e.target.value)}
                     placeholder="qimchi"
-                    className="flex-1 min-w-0 px-3 py-2.5 text-[13px] text-gray-900 outline-none bg-transparent placeholder-gray-400"
+                    className="flex-1 min-w-0 px-3 py-2.5 text-[13px] outline-none bg-transparent"
+                    style={{ color: D.text }}
                   />
                   <button
                     type="submit"
                     disabled={!handle.trim()}
-                    className="px-4 text-[12px] font-bold tracking-wide transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-                    style={{
-                      background: handle.trim() ? POPX.black : "#1A1A1A",
-                      color: "#fff",
-                    }}
+                    className="px-4 text-[12px] font-bold tracking-wide transition-colors disabled:cursor-not-allowed"
+                    style={
+                      handle.trim()
+                        ? { background: POPX.yellow, color: POPX.black }
+                        : { background: D.raised, color: D.faint }
+                    }
                   >
                     Send
                   </button>
                 </div>
-                <p className="text-[10px] text-gray-400">
+                <p className="text-[10px]" style={{ color: D.faint }}>
                   We&rsquo;ll push a request to that user&rsquo;s Dope app.
                 </p>
               </form>
@@ -186,20 +216,80 @@ export function DopeQRPay({
         <PendingBlock stage={stage} sentTo={sentTo} />
       )}
 
-      {stage === "request" && (
-        <StatusRow secondsLeft={secondsLeft} />
-      )}
+      {stage === "request" && <StatusRow secondsLeft={secondsLeft} />}
 
-      <div className="w-full pt-2 mt-1 border-t border-gray-100 flex items-center justify-between">
-        <span className="font-mono text-[10px] text-gray-400">
+      <div
+        className="w-full pt-2 mt-1 flex items-center justify-between"
+        style={{ borderTop: `1px solid ${D.line}` }}
+      >
+        <span className="font-mono text-[10px]" style={{ color: D.faint }}>
           {shortenAddress(address, 4, 4)}
         </span>
-        <span className="text-[10px] text-gray-400">
+        <span className="text-[10px]" style={{ color: D.faint }}>
           {stage === "settled"
             ? "Powered by Dope"
             : "Don't have Dope? Use another wallet."}
         </span>
       </div>
+    </div>
+  );
+}
+
+/* ───── Corner brackets framing the QR tile (scanner look). ───── */
+
+function CornerBrackets() {
+  const leg = 18;
+  const w = 2;
+  const off = 6;
+  const col = POPX.black;
+  const base: React.CSSProperties = {
+    position: "absolute",
+    width: leg,
+    height: leg,
+    pointerEvents: "none",
+  };
+  return (
+    <div aria-hidden>
+      <span
+        style={{
+          ...base,
+          top: off,
+          left: off,
+          borderTop: `${w}px solid ${col}`,
+          borderLeft: `${w}px solid ${col}`,
+          borderTopLeftRadius: 5,
+        }}
+      />
+      <span
+        style={{
+          ...base,
+          top: off,
+          right: off,
+          borderTop: `${w}px solid ${col}`,
+          borderRight: `${w}px solid ${col}`,
+          borderTopRightRadius: 5,
+        }}
+      />
+      <span
+        style={{
+          ...base,
+          bottom: off,
+          left: off,
+          borderBottom: `${w}px solid ${col}`,
+          borderLeft: `${w}px solid ${col}`,
+          borderBottomLeftRadius: 5,
+        }}
+      />
+      <span
+        style={{
+          ...base,
+          bottom: off,
+          right: off,
+          borderBottom: `${w}px solid ${col}`,
+          borderRight: `${w}px solid ${col}`,
+          borderBottomRightRadius: 5,
+        }}
+      />
     </div>
   );
 }
@@ -218,13 +308,13 @@ function PendingBlock({
     return (
       <div className="flex flex-col items-center gap-2.5">
         <span
-          className="w-16 h-16 rounded-full bg-emerald-500 text-white flex items-center justify-center"
-          style={{ boxShadow: "0 12px 28px -10px rgba(16,185,129,0.5)" }}
+          className="sy-pop w-16 h-16 rounded-full flex items-center justify-center"
+          style={{ background: SIGNAL.base, color: SIGNAL.text, boxShadow: SIGNAL.glow }}
         >
           <CheckIcon size={28} />
         </span>
-        <p className="text-[14px] font-bold text-gray-900">Settled to merchant</p>
-        <p className="text-[11px] text-gray-500">Receipt issued instantly.</p>
+        <p className="text-[14px] font-bold" style={{ color: D.text }}>Settled to merchant</p>
+        <p className="text-[11px]" style={{ color: D.faint }}>Receipt issued instantly.</p>
       </div>
     );
   }
@@ -235,22 +325,22 @@ function PendingBlock({
         <span
           aria-hidden
           className="absolute inset-0 rounded-full animate-ping"
-          style={{ background: "rgba(26,26,26,0.10)" }}
+          style={{ background: "rgba(10,11,14,0.05)" }}
         />
         <span
           className="w-12 h-12 rounded-2xl flex items-center justify-center"
-          style={{ background: POPX.black }}
+          style={{ background: D.surface2, border: `1px solid ${D.lineHi}` }}
         >
           <DopeLogo size={26} />
         </span>
       </div>
       <div className="text-center">
-        <p className="text-[14px] font-bold text-gray-900">
+        <p className="text-[14px] font-bold" style={{ color: D.text }}>
           {stage === "sent"
             ? `Request sent to @${sentTo}`
             : "Confirm in your Dope app"}
         </p>
-        <p className="text-[11px] text-gray-500 mt-1 max-w-[280px]">
+        <p className="text-[11px] mt-1 max-w-[280px]" style={{ color: D.dim }}>
           {stage === "sent"
             ? "Tap the notification on your phone to approve."
             : "Review the payment details and tap Approve."}
@@ -262,21 +352,21 @@ function PendingBlock({
 
 function StatusRow({ secondsLeft }: { secondsLeft: number }) {
   return (
-    <div className="w-full rounded-lg border border-gray-200 px-3 py-2 flex items-center gap-2.5 bg-white">
+    <div
+      className="w-full rounded-lg px-3 py-2 flex items-center gap-2.5"
+      style={{ background: D.bg, border: `1px solid ${D.line}` }}
+    >
       <span className="relative flex h-2 w-2 flex-shrink-0">
         <span
           className="absolute inline-flex h-full w-full rounded-full opacity-60 animate-ping"
-          style={{ background: BRAND.blue }}
+          style={{ background: WAIT_BLUE }}
         />
-        <span
-          className="relative inline-flex rounded-full h-2 w-2"
-          style={{ background: BRAND.blue }}
-        />
+        <span className="relative inline-flex rounded-full h-2 w-2" style={{ background: WAIT_BLUE }} />
       </span>
-      <span className="text-[11px] font-medium text-gray-900 flex-1">
+      <span className="text-[11px] font-medium flex-1" style={{ color: D.text }}>
         Waiting for scan or handle…
       </span>
-      <span className="text-[10px] tabular-nums text-gray-400 font-mono">
+      <span className="font-mono text-[10px] tabular-nums" style={{ color: D.faint }}>
         {formatCountdown(secondsLeft)}
       </span>
     </div>

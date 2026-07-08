@@ -6,11 +6,12 @@ import {
   ArrowLeftIcon,
   CheckIcon,
   CloseIcon,
-  StableyardMark,
+  StableyardStar,
 } from "@/components/icons";
+import { D, SIGNAL, POPX } from "@/lib/tokens";
 
 // The real Stableyard widget bundles wallet SDKs that touch browser APIs, so
-// it must load client-only (never prerendered). Settles as USDCx on Movement.
+// it must load client-only (never prerendered). Settles as USDT on Movement.
 const MovementDepositWidget = dynamic(
   () => import("@/demos/live-deposit/MovementDepositWidget"),
   {
@@ -22,7 +23,7 @@ const MovementDepositWidget = dynamic(
           display: "grid",
           placeItems: "center",
           fontSize: 13,
-          color: "#9A9AA3",
+          color: D.faint,
         }}
       >
         Loading Stableyard widget…
@@ -55,17 +56,19 @@ type Step =
   | "receipt";
 
 const C = {
-  bg: "#FFFFFF",
-  bgSubtle: "#F7F7F8",
-  ink: "#0E0E10",
-  textSub: "#5C5C66",
-  textMuted: "#9A9AA3",
-  border: "#E6E6EB",
-  borderHov: "#D4D4DC",
-  primary: "#1A1A1A",
+  bg: D.surface2,
+  bgSubtle: D.raised,
+  ink: D.text,
+  textSub: D.dim,
+  textMuted: D.faint,
+  border: D.line,
+  borderHov: D.lineActive,
+  // Merchant "proceed" CTAs (generate address, return to store) go PopX yellow.
+  primary: POPX.yellow,
+  primaryInk: POPX.black,
 };
 
-const FONT = `-apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif`;
+const FONT = `var(--font-sans), "Schibsted Grotesk", -apple-system, BlinkMacSystemFont, "Inter", system-ui, sans-serif`;
 const RADIUS = 12;
 
 export function PaymentModal({
@@ -87,7 +90,7 @@ export function PaymentModal({
 }) {
   const totalCents = subtotalCents + taxCents;
   const [step, setStep] = useState<Step>("intro");
-  const [token, setToken] = useState<PopxToken>("USDCx");
+  const [token, setToken] = useState<PopxToken>("USDT");
   const [network, setNetwork] = useState<Network>("MOVE");
   // Tracks which path we're on so the receipt can label the source correctly.
   const [paidVia, setPaidVia] = useState<
@@ -111,12 +114,19 @@ export function PaymentModal({
   useEffect(() => {
     if (open) {
       setStep("intro");
-      setToken("USDCx");
+      setToken("USDT");
       setNetwork("MOVE");
       setPaidVia("dope");
       setWallet("dope");
     }
   }, [open]);
+
+  // Client-only receipt number so SSR prerender + first hydration match. MUST
+  // be declared before the early return so hook order stays stable.
+  const [receiptNumber, setReceiptNumber] = useState("084417");
+  useEffect(() => {
+    setReceiptNumber(String(Date.now()).slice(-6));
+  }, []);
 
   if (!open) return null;
 
@@ -141,7 +151,6 @@ export function PaymentModal({
   const backTo = backTargets[step];
 
   const address = fakeAddress(network);
-  const receiptNumber = String(Date.now()).slice(-6);
 
   return (
     <div
@@ -153,15 +162,17 @@ export function PaymentModal({
       <button
         aria-label="Close payment"
         onClick={onClose}
-        className="absolute inset-0 bg-black/45"
+        className="absolute inset-0 bg-black/55 backdrop-blur-[2px]"
       />
       <div
         className="relative w-full flex flex-col max-h-[90vh] overflow-hidden"
         style={{
           maxWidth: 440,
           background: C.bg,
+          border: `1px solid ${D.lineHi}`,
           borderRadius: 20,
-          boxShadow: "0 24px 64px -16px rgba(20,20,40,0.18)",
+          boxShadow:
+            "0 1px 0 rgba(255,255,255,0.6) inset, 0 28px 70px -24px rgba(16,24,40,0.35), 0 8px 24px -12px rgba(16,24,40,0.18)",
         }}
       >
         <ModalHeader
@@ -263,7 +274,7 @@ export function PaymentModal({
                 subtotalCents={subtotalCents}
                 taxCents={taxCents}
                 totalCents={totalCents}
-                token={paidVia === "address" ? token : "USDCx"}
+                token={paidVia === "address" ? token : "USDT"}
                 network={paidVia === "address" ? network : "MOVE"}
                 address={address}
                 receiptNumber={receiptNumber}
@@ -282,7 +293,7 @@ export function PaymentModal({
                 {paidVia === "address" &&
                   "Paid via Stableyard address · settled on-chain."}
                 {paidVia === "widget" &&
-                  "Paid via Stableyard widget · settled as USDCx on Movement."}
+                  "Paid via Stableyard widget · settled as USDT on Movement."}
               </p>
               <button
                 onClick={onComplete}
@@ -293,9 +304,9 @@ export function PaymentModal({
                   borderRadius: RADIUS,
                   border: "none",
                   background: C.primary,
-                  color: "#fff",
+                  color: C.primaryInk,
                   fontSize: 15,
-                  fontWeight: 500,
+                  fontWeight: 700,
                   fontFamily: FONT,
                   letterSpacing: "-0.01em",
                   cursor: "pointer",
@@ -409,12 +420,12 @@ function ModalFooter() {
     >
       <span style={{ fontSize: 12, color: C.textMuted }}>Powered by</span>
       <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-        <StableyardMark size={14} />
+        <StableyardStar size={13} color="#2A2C33" />
         <span
           style={{
             fontSize: 13,
             fontWeight: 600,
-            color: C.ink,
+            color: C.textSub,
             letterSpacing: "-0.01em",
           }}
         >
@@ -612,11 +623,12 @@ function WalletPayBody({
       <div style={{ textAlign: "center" }}>
         <div
           style={{
-            fontSize: 38,
+            fontSize: 34,
             fontWeight: 700,
             color: C.ink,
             lineHeight: 1.1,
-            letterSpacing: "-0.03em",
+            letterSpacing: "-0.02em",
+            fontVariantNumeric: "tabular-nums",
           }}
         >
           ${(amountCents / 100).toFixed(2)}
@@ -671,16 +683,17 @@ function WalletPulse({
   if (stage === "settled") {
     return (
       <div
+        className="sy-pop"
         style={{
           width: 84,
           height: 84,
           borderRadius: "50%",
-          background: "#10B981",
-          color: "#fff",
+          background: SIGNAL.base,
+          color: SIGNAL.text,
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          boxShadow: "0 12px 32px -10px rgba(16,185,129,0.55)",
+          boxShadow: SIGNAL.glow,
         }}
       >
         <CheckIcon size={36} />
@@ -701,7 +714,7 @@ function WalletPulse({
       <span
         aria-hidden
         className="absolute inset-0 rounded-full animate-ping"
-        style={{ background: "rgba(26,26,26,0.10)" }}
+        style={{ background: SIGNAL.soft }}
       />
       <WalletMark wallet={wallet} size={64} />
     </div>
@@ -753,9 +766,9 @@ function SelectBody({
           borderRadius: RADIUS,
           border: "none",
           background: C.primary,
-          color: "#fff",
+          color: C.primaryInk,
           fontSize: 15,
-          fontWeight: 500,
+          fontWeight: 700,
           fontFamily: FONT,
           letterSpacing: "-0.01em",
           cursor: "pointer",

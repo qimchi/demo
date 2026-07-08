@@ -1,6 +1,7 @@
 "use client";
 
 import { useDemoContext } from "@/context/DemoContext";
+import { D, SIGNAL } from "@/lib/tokens";
 
 export function SpeedToggle({
   direction = "horizontal",
@@ -12,25 +13,38 @@ export function SpeedToggle({
   const { speed, setSpeed } = useDemoContext();
   const wrapperCls =
     direction === "vertical"
-      ? "flex flex-col p-0.5 bg-gray-100 rounded-2xl border border-gray-200 text-[10px] font-medium gap-0.5"
-      : "flex items-center p-0.5 bg-gray-100 rounded-full border border-gray-200 text-[11px] font-medium";
+      ? "flex flex-col p-0.5 rounded-2xl border text-[10px] font-medium gap-0.5"
+      : "flex items-center p-0.5 rounded-full border text-[11px] font-medium";
 
   const pillBase =
     direction === "vertical"
-      ? "px-2 py-0.5 rounded-xl transition-colors text-center"
-      : "px-2.5 py-0.5 rounded-full transition-colors";
+      ? "px-2 py-0.5 rounded-xl transition-all duration-150 text-center"
+      : "px-2.5 py-0.5 rounded-full transition-all duration-150";
+
+  const activeStyle = {
+    background: D.raisedHi,
+    border: `1px solid ${SIGNAL.ring}`,
+    color: SIGNAL.base,
+  } as const;
+  const idleStyle = {
+    background: "transparent",
+    border: "1px solid transparent",
+    color: D.faint,
+  } as const;
 
   return (
-    <div className={wrapperCls} role="group" aria-label="Demo speed">
+    <div
+      className={wrapperCls}
+      role="group"
+      aria-label="Demo speed"
+      style={{ background: D.bg, borderColor: D.line }}
+    >
       <button
         type="button"
         onClick={() => setSpeed("normal")}
         aria-pressed={speed === "normal"}
-        className={`${pillBase} ${
-          speed === "normal"
-            ? "bg-white text-gray-900 border border-gray-200/50"
-            : "text-gray-500"
-        }`}
+        className={`${pillBase} ${speed === "normal" ? "font-semibold" : "font-medium"}`}
+        style={speed === "normal" ? activeStyle : idleStyle}
       >
         Normal
       </button>
@@ -38,11 +52,8 @@ export function SpeedToggle({
         type="button"
         onClick={() => setSpeed("fast")}
         aria-pressed={speed === "fast"}
-        className={`${pillBase} ${
-          speed === "fast"
-            ? "bg-white text-gray-900 border border-gray-200/50"
-            : "text-gray-500"
-        }`}
+        className={`${pillBase} ${speed === "fast" ? "font-semibold" : "font-medium"}`}
+        style={speed === "fast" ? activeStyle : idleStyle}
       >
         Fast
       </button>

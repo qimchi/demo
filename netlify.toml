@@ -1,0 +1,14 @@
+# Stableyard demo — pure static Next.js export.
+# `next build` (with output:'export' in next.config.ts) writes the site to out/.
+# Publishing out/ directly means Netlify serves plain HTML/CSS/JS with NO
+# serverless functions, so it doesn't burn function-invocation credits.
+[build]
+  command = "npm run build"
+  publish = "out"
+
+# Belt-and-suspenders: make sure the Next runtime plugin is NOT injected
+# (keeps this a zero-function static deploy).
+[build.environment]
+  NETLIFY_NEXT_PLUGIN_SKIP = "true"
+  # Pin a modern Node so Netlify reproduces the local build (Next 16 needs 18.18+).
+  NODE_VERSION = "20"

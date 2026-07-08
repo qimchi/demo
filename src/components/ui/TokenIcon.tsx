@@ -21,7 +21,11 @@ export function TokenIcon({
         width={size}
         height={size}
         className="rounded-full flex-shrink-0 block"
-        style={{ width: size, height: size }}
+        style={{
+          width: size,
+          height: size,
+          boxShadow: "inset 0 0 0 1px rgba(16,24,40,0.08)",
+        }}
       />
     );
   }
@@ -37,6 +41,7 @@ export function TokenIcon({
         fontStyle: t.italic ? "italic" : "normal",
         fontSize: Math.round(size * 0.55),
         lineHeight: 1,
+        boxShadow: "inset 0 0 0 1px rgba(16,24,40,0.08)",
       }}
     >
       {t.letter}

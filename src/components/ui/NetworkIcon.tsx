@@ -15,7 +15,11 @@ export function NetworkIcon({
       <span
         aria-hidden
         className="rounded-full bg-gray-300 inline-block flex-shrink-0"
-        style={{ width: size, height: size }}
+        style={{
+          width: size,
+          height: size,
+          boxShadow: "inset 0 0 0 1px rgba(16,24,40,0.08)",
+        }}
       />
     );
   }
@@ -27,7 +31,11 @@ export function NetworkIcon({
       width={size}
       height={size}
       className="rounded-full flex-shrink-0 block object-contain bg-white"
-      style={{ width: size, height: size }}
+      style={{
+        width: size,
+        height: size,
+        boxShadow: "inset 0 0 0 1px rgba(16,24,40,0.08)",
+      }}
     />
   );
 }

@@ -1,12 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { BRAND, SHADOW } from "@/lib/tokens";
+import { D, SIGNAL, TILE } from "@/lib/tokens";
 import { TokenIcon } from "@/components/ui/TokenIcon";
 import { NetworkIcon } from "@/components/ui/NetworkIcon";
-import { Pill } from "@/components/ui/Pill";
-import { Button } from "@/components/ui/Button";
-import { CheckIcon, CopyIcon } from "@/components/icons";
+import { CheckIcon, CopyIcon, DepositIcon } from "@/components/icons";
 import {
   TOKEN_NETWORKS,
   fakeAddress,
@@ -18,14 +16,50 @@ import { useSpeed } from "@/context/DemoContext";
 import { wait } from "@/utils/timing";
 import { FakeQR } from "../components/FakeQR";
 
+// Pay-on-address receive flow, expressed as a dark settlement CONSOLE (matching
+// tap-to-settle): a bordered two-tone frame with a big tabular amount, a
+// light-on-dark QR medallion, a mono address, and a live event ledger driven by
+// the awaiting → confirming → settled state machine with SIGNAL progress.
+
 type Stage = "idle" | "awaiting" | "confirming" | "confirmed" | "settled";
 
 const FEE_PCT = 0.01;
 
+// Semantic "pending / inbound" blue — the same accent the suite uses elsewhere
+// (tap-to-settle). SIGNAL mint stays reserved for confirm/settle moments.
+const BLUE = "#5AA9FF";
+
+// Confirmation targets per network — turns the progress bar into a real
+// "N of M confirmations" readout instead of a bare percentage.
+const CONFIRM_TARGET: Record<Network, number> = {
+  Solana: 1,
+  MOVE: 1,
+  Base: 3,
+  Arbitrum: 4,
+  Polygon: 8,
+  Ethereum: 12,
+  BNB: 15,
+  Tron: 20,
+};
+
+// Per-stage ledger tone: blue while inbound/confirming, mint once final/settled.
+const LEDGER_TONE: Record<
+  "awaiting" | "confirming" | "confirmed" | "settled",
+  string
+> = {
+  awaiting: BLUE,
+  confirming: BLUE,
+  confirmed: SIGNAL.base,
+  settled: SIGNAL.base,
+};
+
+// Mono eyebrow / key label — color applied inline from the D ramp at each use.
+const LABEL = "font-mono text-[10px] uppercase tracking-[0.18em]";
+
 export default function DepositsScene() {
   const [stage, setStage] = useState<Stage>("idle");
   const [amount, setAmount] = useState("50.00");
-  const [token, setToken] = useState<TokenSymbol>("USDC");
+  const [token, setToken] = useState<TokenSymbol>("USDT");
   const [network, setNetwork] = useState<Network>("Base");
   const [progress, setProgress] = useState(0);
   const speed = useSpeed();
@@ -89,15 +123,26 @@ export default function DepositsScene() {
   const net = amountNumber - fee;
 
   return (
-    <div className="h-full w-full bg-gray-50/40 overflow-auto">
-      <div className="min-h-full px-6 py-8 md:py-10 flex flex-col gap-6 max-w-[1080px] mx-auto">
-        <SceneHeader
-          title="Receive a stable payment"
-          subtitle="Generate a one-time address. Funds arrive directly. Settlement happens automatically — no card networks, no chargebacks."
-        />
+    <div
+      className="h-full w-full overflow-y-auto sy-grid-bg"
+      style={{
+        background:
+          "radial-gradient(70% 45% at 78% -8%, rgba(62,227,139,0.09) 0%, rgba(62,227,139,0) 55%), #FAFAF7",
+      }}
+    >
+      <div className="mx-auto max-w-[1080px] px-6 md:px-8 py-10 md:py-14 flex flex-col gap-9">
+        <SceneHeader />
 
-        <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1.1fr)_minmax(280px,360px)] gap-5 items-start">
-          <div className="bg-white border border-gray-200 rounded-2xl p-5 md:p-6 flex flex-col gap-5" style={{ boxShadow: SHADOW.card }}>
+        {/* Console frame — one hairline-bordered surface, two-tone columns */}
+        <div
+          className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.2fr)_minmax(300px,0.8fr)] overflow-hidden rounded-2xl"
+          style={{ border: `1px solid ${D.line}`, background: D.surface }}
+        >
+          {/* LEFT — request form (idle) or live address card */}
+          <div
+            className="p-6 md:p-8 border-b lg:border-b-0 lg:border-r"
+            style={{ background: D.surface, borderColor: D.line }}
+          >
             {stage === "idle" ? (
               <RequestForm
                 amount={amount}
@@ -120,6 +165,7 @@ export default function DepositsScene() {
             )}
           </div>
 
+          {/* RIGHT — live event ledger + receipt */}
           <Timeline
             stage={stage}
             amount={amountNumber}
@@ -134,18 +180,47 @@ export default function DepositsScene() {
   );
 }
 
-function SceneHeader({ title, subtitle }: { title: string; subtitle: string }) {
+function SceneHeader() {
   return (
-    <header className="flex flex-col gap-1">
-      <h1 className="text-[22px] md:text-2xl font-semibold tracking-tight text-gray-900">
-        {title}
+    <header className="flex flex-col">
+      <div className="flex items-center gap-2.5">
+        <span
+          className="w-9 h-9 rounded-[11px] flex items-center justify-center text-white flex-shrink-0"
+          style={{
+            background: TILE.cyan,
+            boxShadow:
+              "inset 0 1px 0 rgba(255,255,255,0.25), 0 6px 16px -6px rgba(0,0,0,0.6)",
+          }}
+        >
+          <DepositIcon size={18} />
+        </span>
+        <span
+          className="font-mono text-[11px] uppercase tracking-[0.2em]"
+          style={{ color: D.faint }}
+        >
+          stableyard pay · pay on address
+        </span>
+      </div>
+      <h1
+        className="mt-5 text-[38px] md:text-[52px] font-semibold leading-[0.98] tracking-[-0.035em]"
+        style={{ color: D.text }}
+      >
+        From address to settled.{" "}
+        <span style={{ color: D.faint }}>On-chain.</span>
       </h1>
-      <p className="text-sm text-gray-500 max-w-2xl leading-relaxed">{subtitle}</p>
+      <p
+        className="mt-4 text-[15px] leading-relaxed max-w-[56ch]"
+        style={{ color: D.dim }}
+      >
+        Generate a one-time deposit address. Funds arrive directly from any
+        wallet or exchange — settlement happens automatically, with no card
+        networks and no chargebacks.
+      </p>
     </header>
   );
 }
 
-/* ───── Idle: input form ───── */
+/* ───── Idle: request form ───── */
 
 function RequestForm({
   amount,
@@ -165,86 +240,161 @@ function RequestForm({
   onGenerate: () => void;
 }) {
   const networks = TOKEN_NETWORKS[token];
-  const tokens: TokenSymbol[] = ["USDC", "USDT", "PYUSD", "USDG", "USDCx", "DAI", "EURC"];
+  const tokens: TokenSymbol[] = ["USDT", "USDC", "PYUSD", "USDG", "DAI", "EURC"];
+  const [focused, setFocused] = useState(false);
   return (
     <form
-      className="flex flex-col gap-5"
+      className="flex flex-col gap-6"
       onSubmit={(e) => {
         e.preventDefault();
         onGenerate();
       }}
     >
+      {/* Amount */}
       <div>
-        <label className="text-[11px] uppercase font-semibold text-gray-400 tracking-wider">
+        <label className={LABEL} style={{ color: D.faint }}>
           Amount due
         </label>
-        <div className="mt-2 flex items-baseline gap-2">
-          <span className="text-2xl font-semibold text-gray-900">$</span>
+        <div
+          className="mt-2 flex items-baseline gap-2 rounded-xl px-4 py-3 transition-colors"
+          style={{
+            background: D.bg,
+            border: `1px solid ${focused ? SIGNAL.ring : D.line}`,
+          }}
+        >
+          <span
+            className="tabular-nums font-semibold"
+            style={{ color: D.faint, fontSize: 24 }}
+          >
+            $
+          </span>
           <input
             inputMode="decimal"
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
-            className="text-3xl md:text-4xl font-semibold tracking-tight text-gray-900 bg-transparent outline-none w-40 tabular-nums"
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
+            className="tabular-nums font-semibold bg-transparent outline-none w-44"
+            style={{
+              color: D.text,
+              fontSize: 38,
+              letterSpacing: "-0.03em",
+              caretColor: SIGNAL.base,
+            }}
             aria-label="Amount in USD"
           />
-          <span className="text-xs text-gray-400">USD</span>
+          <span
+            className="ml-auto font-mono text-[11px]"
+            style={{ color: D.faint }}
+          >
+            USD
+          </span>
         </div>
       </div>
 
+      {/* Accept in */}
       <div>
-        <label className="text-[11px] uppercase font-semibold text-gray-400 tracking-wider mb-2 block">
+        <label className={`${LABEL} mb-2 block`} style={{ color: D.faint }}>
           Accept in
         </label>
         <div className="flex flex-wrap gap-1.5">
-          {tokens.map((t) => (
-            <button
-              key={t}
-              type="button"
-              onClick={() => setToken(t)}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[12px] font-medium border transition-colors ${
-                token === t
-                  ? "bg-white text-gray-900 border-gray-300"
-                  : "bg-gray-50 text-gray-600 border-gray-200 hover:bg-white"
-              }`}
-              style={token === t ? { boxShadow: SHADOW.subtle } : undefined}
-            >
-              <TokenIcon symbol={t} size={16} />
-              {t}
-            </button>
-          ))}
+          {tokens.map((t) => {
+            const selected = token === t;
+            return (
+              <button
+                key={t}
+                type="button"
+                onClick={() => setToken(t)}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-[12px] font-medium transition-colors sy-focus-ring"
+                style={
+                  selected
+                    ? {
+                        background: SIGNAL.soft,
+                        color: SIGNAL.base,
+                        border: `1px solid ${SIGNAL.ring}`,
+                      }
+                    : {
+                        background: D.surface2,
+                        color: D.dim,
+                        border: `1px solid ${D.line}`,
+                      }
+                }
+              >
+                <TokenIcon symbol={t} size={18} />
+                {t}
+              </button>
+            );
+          })}
         </div>
       </div>
 
+      {/* Network */}
       <div>
-        <label className="text-[11px] uppercase font-semibold text-gray-400 tracking-wider mb-2 block">
+        <label className={`${LABEL} mb-2 block`} style={{ color: D.faint }}>
           Network
         </label>
-        <div className="flex flex-wrap gap-1.5">
-          {networks.map((n) => (
-            <button
-              key={n}
-              type="button"
-              onClick={() => setNetwork(n)}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[12px] font-medium border transition-colors ${
-                network === n
-                  ? "bg-white text-gray-900 border-gray-300"
-                  : "bg-gray-50 text-gray-600 border-gray-200 hover:bg-white"
-              }`}
-              style={network === n ? { boxShadow: SHADOW.subtle } : undefined}
-            >
-              <NetworkIcon network={n} size={16} />
-              {networkLabel(n)}
-            </button>
-          ))}
+        <div className="flex flex-col gap-2">
+          {networks.map((n) => {
+            const selected = network === n;
+            return (
+              <button
+                key={n}
+                type="button"
+                onClick={() => setNetwork(n)}
+                className="w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors sy-focus-ring"
+                style={
+                  selected
+                    ? { background: SIGNAL.soft, border: `1px solid ${SIGNAL.ring}` }
+                    : { background: D.bg, border: `1px solid ${D.line}` }
+                }
+                onMouseEnter={(e) => {
+                  if (!selected) e.currentTarget.style.borderColor = D.lineHi;
+                }}
+                onMouseLeave={(e) => {
+                  if (!selected) e.currentTarget.style.borderColor = D.line;
+                }}
+              >
+                <NetworkIcon network={n} size={22} />
+                <span
+                  className="flex-1 min-w-0 text-[13px] font-medium"
+                  style={{ color: D.text }}
+                >
+                  {networkLabel(n)}
+                </span>
+                {selected ? (
+                  <span
+                    className="w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0"
+                    style={{ background: SIGNAL.base, color: SIGNAL.text }}
+                  >
+                    <CheckIcon size={13} />
+                  </span>
+                ) : (
+                  <span
+                    className="font-mono text-[11px] tabular-nums flex-shrink-0"
+                    style={{ color: D.faint }}
+                  >
+                    ~{NETWORKS[n].approxConfirmSeconds}s
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </div>
       </div>
 
+      {/* CTA */}
       <div className="pt-1">
-        <Button type="submit" variant="primary">
+        <button
+          type="submit"
+          className="w-full inline-flex items-center justify-center gap-2 rounded-lg font-semibold text-[14px] py-3 transition-[filter] sy-focus-ring"
+          style={{ background: SIGNAL.base, color: SIGNAL.text, boxShadow: SIGNAL.glow }}
+          onMouseEnter={(e) => (e.currentTarget.style.filter = "brightness(1.06)")}
+          onMouseLeave={(e) => (e.currentTarget.style.filter = "brightness(1)")}
+        >
           Generate payment address
-        </Button>
-        <p className="mt-2 text-[11px] text-gray-400">
-          Auto-starts in a few seconds for the demo.
+        </button>
+        <p className="mt-2.5 font-mono text-[11px]" style={{ color: D.faint }}>
+          Demo auto-starts in a few seconds — or generate now.
         </p>
       </div>
     </form>
@@ -279,68 +429,124 @@ function AddressCard({
   }
 
   return (
-    <div className="flex flex-col md:flex-row gap-6">
-      <div className="flex-shrink-0 mx-auto md:mx-0">
-        <div className="relative">
-          <FakeQR seed={address} size={176} />
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col sm:flex-row gap-6">
+        {/* QR — light-on-dark medallion */}
+        <div className="flex-shrink-0 mx-auto sm:mx-0">
           <div
-            className="absolute inset-0 flex items-center justify-center"
-            aria-hidden
+            className="relative rounded-2xl p-4"
+            style={{ background: D.bg, border: `1px solid ${D.line}` }}
           >
-            <span
-              className="w-10 h-10 rounded-lg flex items-center justify-center bg-white border border-gray-200"
-              style={{ boxShadow: SHADOW.subtle }}
+            <FakeQR
+              seed={address}
+              size={164}
+              fgColor="#0A0B0E"
+              bgColor="#FFFFFF"
+              quiet={false}
+            />
+            <div
+              className="absolute inset-0 flex items-center justify-center"
+              aria-hidden
             >
-              <TokenIcon symbol={token} size={22} />
-            </span>
+              <span
+                className="w-11 h-11 rounded-full flex items-center justify-center"
+                style={{
+                  background: D.surface2,
+                  border: `1px solid ${D.lineHi}`,
+                  boxShadow: `0 0 0 4px ${D.bg}`,
+                }}
+              >
+                <TokenIcon symbol={token} size={24} />
+              </span>
+            </div>
           </div>
-        </div>
-      </div>
-
-      <div className="flex-1 min-w-0 flex flex-col gap-4">
-        <div>
-          <div className="text-[11px] uppercase font-semibold text-gray-400 tracking-wider">
-            Amount due
-          </div>
-          <div className="mt-1 flex items-baseline gap-2">
-            <span className="text-3xl font-semibold tracking-tight text-gray-900 tabular-nums">
-              ${amount.toFixed(2)}
-            </span>
-            <span className="inline-flex items-center gap-1 text-xs text-gray-500">
-              <TokenIcon symbol={token} size={14} />
-              {token}
-              <span className="text-gray-300">·</span>
-              <NetworkIcon network={network} size={12} />
-              {networkLabel(network)}
-            </span>
-          </div>
-        </div>
-
-        <div>
-          <div className="text-[11px] uppercase font-semibold text-gray-400 tracking-wider mb-1.5">
-            Receiving address
-          </div>
-          <button
-            onClick={copy}
-            className="group w-full flex items-center justify-between gap-3 rounded-lg border border-gray-200 bg-gray-50 hover:bg-white px-3 py-2 transition-colors text-left"
+          <p
+            className="mt-2.5 text-center font-mono text-[10px] uppercase tracking-[0.16em]"
+            style={{ color: D.ghost }}
           >
-            <span className="font-mono text-[12px] text-gray-700 truncate">{address}</span>
-            <span className="flex items-center gap-1 text-[11px] font-medium text-gray-500 group-hover:text-gray-900 flex-shrink-0">
-              {copied ? (
-                <>
-                  <CheckIcon size={12} /> Copied
-                </>
-              ) : (
-                <>
-                  <CopyIcon size={12} /> Copy
-                </>
-              )}
-            </span>
-          </button>
+            scan to pay
+          </p>
         </div>
 
-        <StatusBlock stage={stage} progress={progress} network={network} />
+        {/* Amount + address */}
+        <div className="flex-1 min-w-0 flex flex-col gap-4">
+          <div>
+            <div className={LABEL} style={{ color: D.faint }}>
+              Amount due
+            </div>
+            <div className="mt-1 flex items-baseline gap-x-2 gap-y-1 flex-wrap">
+              <span
+                className="tabular-nums font-semibold tracking-[-0.03em]"
+                style={{ fontSize: 34, color: D.text }}
+              >
+                <span style={{ color: D.faint, fontSize: 22 }}>$</span>
+                {amount.toFixed(2)}
+              </span>
+              <span
+                className="inline-flex items-center gap-1.5 font-mono text-[11px]"
+                style={{ color: D.faint }}
+              >
+                <TokenIcon symbol={token} size={14} />
+                {token}
+                <span style={{ color: D.ghost }}>·</span>
+                <NetworkIcon network={network} size={12} />
+                {networkLabel(network)}
+              </span>
+            </div>
+          </div>
+
+          <div>
+            <div className={`${LABEL} mb-1.5`} style={{ color: D.faint }}>
+              Receiving address
+            </div>
+            <button
+              onClick={copy}
+              className="group w-full flex items-center justify-between gap-3 rounded-lg px-3 py-2.5 transition-colors text-left sy-focus-ring"
+              style={{ background: D.bg, border: `1px solid ${D.line}` }}
+              onMouseEnter={(e) => (e.currentTarget.style.borderColor = D.lineHi)}
+              onMouseLeave={(e) => (e.currentTarget.style.borderColor = D.line)}
+            >
+              <span
+                className="font-mono text-[12px] truncate"
+                style={{ color: D.dim }}
+              >
+                {address}
+              </span>
+              <span
+                className="flex items-center gap-1 font-mono text-[11px] flex-shrink-0"
+                style={{ color: copied ? SIGNAL.base : D.faint }}
+              >
+                {copied ? (
+                  <>
+                    <CheckIcon size={12} /> copied
+                  </>
+                ) : (
+                  <>
+                    <CopyIcon size={12} /> copy
+                  </>
+                )}
+              </span>
+            </button>
+
+            {/* Network-match safety banner — the credibility-defining line
+                every real receive screen carries. */}
+            <div
+              className="mt-2 flex items-start gap-2 rounded-lg px-3 py-2"
+              style={{ background: `${BLUE}14`, border: `1px solid ${BLUE}33` }}
+            >
+              <span className="mt-px flex-shrink-0" style={{ color: BLUE }}>
+                <InfoGlyph size={13} />
+              </span>
+              <p className="text-[11px] leading-snug" style={{ color: D.dim }}>
+                Only send {token} on {networkLabel(network)} to this address.
+                Other assets may be lost.
+              </p>
+            </div>
+          </div>
+        </div>
       </div>
+
+      <StatusBlock stage={stage} progress={progress} network={network} />
     </div>
   );
 }
@@ -356,34 +562,68 @@ function StatusBlock({
 }) {
   if (stage === "awaiting") {
     return (
-      <div className="rounded-lg border border-gray-200 px-3 py-2.5 flex items-center gap-3 bg-white">
-        <span className="relative flex h-2.5 w-2.5">
-          <span className="absolute inline-flex h-full w-full rounded-full opacity-60 animate-ping" style={{ background: BRAND.blue }} />
-          <span className="relative inline-flex rounded-full h-2.5 w-2.5" style={{ background: BRAND.blue }} />
+      <div
+        className="rounded-xl px-3.5 py-3 flex items-center gap-3"
+        style={{ background: D.surface2, border: `1px solid ${D.line}` }}
+      >
+        <span className="relative flex items-center justify-center h-8 w-8 flex-shrink-0">
+          <span
+            className="absolute inline-flex h-8 w-8 rounded-full animate-ping"
+            style={{ background: BLUE, opacity: 0.16 }}
+          />
+          <span className="relative inline-flex">
+            <NetworkIcon network={network} size={26} />
+          </span>
         </span>
         <div className="flex-1 min-w-0">
-          <p className="text-xs font-medium text-gray-900">Awaiting payment</p>
-          <p className="text-[11px] text-gray-500">Send any amount to the address above on {networkLabel(network)}.</p>
+          <p className="text-[13px] font-semibold" style={{ color: D.text }}>
+            Awaiting payment
+          </p>
+          <p className="font-mono text-[11px]" style={{ color: D.faint }}>
+            Typically confirms in ~{NETWORKS[network].approxConfirmSeconds}s on{" "}
+            {networkLabel(network)}.
+          </p>
         </div>
-        <Pill tone="blue">Live</Pill>
+        <StatusChip tone={BLUE}>LIVE</StatusChip>
       </div>
     );
   }
 
   if (stage === "confirming") {
+    const target = CONFIRM_TARGET[network];
+    const done = Math.min(target, Math.round((progress / 100) * target));
     return (
-      <div className="rounded-lg border border-gray-200 px-3 py-2.5 bg-white">
-        <div className="flex items-center gap-3 mb-2">
-          <span className="w-2.5 h-2.5 rounded-full" style={{ background: BRAND.blue }} />
-          <p className="text-xs font-medium text-gray-900 flex-1">
-            Confirming on {networkLabel(network)}…
+      <div
+        className="rounded-xl px-3.5 py-3"
+        style={{ background: D.surface2, border: `1px solid ${D.line}` }}
+      >
+        <div className="flex items-center gap-3 mb-2.5">
+          <span
+            className="w-2 h-2 rounded-full flex-shrink-0"
+            style={{ background: SIGNAL.base, boxShadow: `0 0 8px ${SIGNAL.base}` }}
+          />
+          <p className="text-[12px] font-semibold flex-1" style={{ color: D.text }}>
+            Confirming on {networkLabel(network)} · {done} of {target}{" "}
+            confirmations
           </p>
-          <span className="text-[11px] tabular-nums text-gray-500">{progress}%</span>
+          <span
+            className="font-mono text-[11px] tabular-nums flex-shrink-0"
+            style={{ color: D.dim }}
+          >
+            {progress}%
+          </span>
         </div>
-        <div className="h-1 rounded-full bg-gray-100 overflow-hidden">
+        <div
+          className="h-2 rounded-full overflow-hidden"
+          style={{ background: D.raised }}
+        >
           <div
-            className="h-full transition-[width] duration-200 ease-out"
-            style={{ width: `${progress}%`, background: BRAND.blue }}
+            className="h-full rounded-full transition-[width] duration-200 ease-out"
+            style={{
+              width: `${progress}%`,
+              backgroundImage: `linear-gradient(90deg, ${SIGNAL.deep}, ${SIGNAL.base})`,
+              boxShadow: `0 0 10px ${SIGNAL.ring}`,
+            }}
           />
         </div>
       </div>
@@ -391,22 +631,37 @@ function StatusBlock({
   }
 
   if (stage === "confirmed" || stage === "settled") {
+    const settled = stage === "settled";
     return (
-      <div className="rounded-lg border border-emerald-200 bg-emerald-50/60 px-3 py-2.5 flex items-center gap-3">
-        <span className="w-6 h-6 rounded-full bg-emerald-500 text-white flex items-center justify-center flex-shrink-0">
-          <CheckIcon size={13} />
+      <div
+        className="sy-pop rounded-xl px-3.5 py-3 flex items-center gap-3"
+        style={{
+          background: SIGNAL.soft,
+          border: `1px solid ${SIGNAL.ring}`,
+          boxShadow: settled ? SIGNAL.glow : undefined,
+        }}
+      >
+        <span
+          className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0"
+          style={{
+            background: SIGNAL.base,
+            color: SIGNAL.text,
+            boxShadow: `0 0 0 4px ${SIGNAL.soft}`,
+          }}
+        >
+          <CheckIcon size={16} />
         </span>
         <div className="flex-1 min-w-0">
-          <p className="text-xs font-medium text-gray-900">
-            {stage === "settled" ? "Settled to your wallet" : "Payment received"}
+          <p className="text-[13px] font-semibold" style={{ color: D.text }}>
+            {settled ? "Settled to your wallet" : "Payment received"}
           </p>
-          <p className="text-[11px] text-gray-500">
-            {stage === "settled"
-              ? "Funds are spendable now. Receipt available."
+          <p className="font-mono text-[11px]" style={{ color: D.faint }}>
+            {settled
+              ? "Spendable now — receipt available."
               : "Funds confirmed on-chain. Settling now…"}
           </p>
         </div>
-        <Pill tone="green">{stage === "settled" ? "Settled" : "Confirmed"}</Pill>
+        <StatusChip tone={SIGNAL.base}>{settled ? "SETTLED" : "CONFIRMED"}</StatusChip>
       </div>
     );
   }
@@ -414,7 +669,30 @@ function StatusBlock({
   return null;
 }
 
-/* ───── Right column: live timeline + receipt ───── */
+/* Small dark mono status chip (replaces the light Pill on dark). */
+function StatusChip({
+  tone,
+  children,
+}: {
+  tone: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <span
+      className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wide px-1.5 py-0.5 rounded flex-shrink-0"
+      style={{ color: tone, background: `${tone}14`, border: `1px solid ${tone}33` }}
+    >
+      <span
+        className="w-1 h-1 rounded-full"
+        style={{ background: tone }}
+        aria-hidden
+      />
+      {children}
+    </span>
+  );
+}
+
+/* ───── Right column: live event ledger + receipt ───── */
 
 function Timeline({
   stage,
@@ -431,85 +709,232 @@ function Timeline({
   token: TokenSymbol;
   network: Network;
 }) {
-  const events: { id: Stage; label: string; sublabel: string }[] = [
-    { id: "awaiting", label: "Address generated", sublabel: "Ready to receive" },
-    { id: "confirming", label: "Payment detected", sublabel: `Inbound on ${networkLabel(network)}` },
-    { id: "confirmed", label: "Funds confirmed", sublabel: "Final on-chain" },
-    { id: "settled", label: "Settled to wallet", sublabel: "Available now" },
+  const events: { id: Stage; code: string; label: string; sublabel: string }[] = [
+    { id: "awaiting", code: "address.ready", label: "Address generated", sublabel: "Ready to receive" },
+    { id: "confirming", code: "chain.detected", label: "Payment detected", sublabel: `Inbound on ${networkLabel(network)}` },
+    { id: "confirmed", code: "chain.confirmed", label: "Funds confirmed", sublabel: "Final on-chain" },
+    { id: "settled", code: "wallet.settled", label: "Settled to wallet", sublabel: "Available now" },
   ];
 
   const order: Stage[] = ["idle", "awaiting", "confirming", "confirmed", "settled"];
   const reachedIdx = order.indexOf(stage);
 
+  // Deterministic txn tag (no Math.random / Date.now in render → hydration-safe).
+  const txnId = (network + token).replace(/[^A-Za-z0-9]/g, "").slice(0, 6).toUpperCase();
+
+  // Timestamp each stage transition + a slow tick so the log reads as a
+  // real-time feed ("now", "0.4s ago") rather than a static checklist.
+  const [stamps, setStamps] = useState<Partial<Record<Stage, number>>>({});
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (stage === "idle") {
+      setStamps({});
+      return;
+    }
+    setStamps((prev) => (prev[stage] ? prev : { ...prev, [stage]: Date.now() }));
+  }, [stage]);
+  useEffect(() => {
+    if (stage === "idle" || stage === "settled") return;
+    const t = window.setInterval(() => setNow(Date.now()), 300);
+    return () => window.clearInterval(t);
+  }, [stage]);
+
+  function rel(id: Stage, active: boolean): string {
+    const s = stamps[id];
+    if (!s) return "";
+    if (active) return "now";
+    const d = (now - s) / 1000;
+    if (d < 0.4) return "now";
+    if (d < 10) return `${d.toFixed(1)}s ago`;
+    return `${Math.round(d)}s ago`;
+  }
+
   return (
-    <aside className="bg-white border border-gray-200 rounded-2xl p-5 flex flex-col gap-4" style={{ boxShadow: SHADOW.card }}>
-      <div>
-        <h3 className="text-[10px] uppercase font-semibold text-gray-400 tracking-wider">
-          Payment events
-        </h3>
-        <ol className="mt-3 relative pl-3 border-l-2 border-gray-100 ml-1.5 space-y-3.5">
-          {events.map((e) => {
-            const reached = reachedIdx >= order.indexOf(e.id);
-            const active = stage === e.id;
-            const dot = reached
-              ? e.id === "settled"
-                ? "#10B981"
-                : BRAND.blue
-              : "#D1D5DB";
-            return (
-              <li key={e.id} className="relative">
-                <span
-                  className="absolute -left-[16px] top-1 w-2 h-2 rounded-full border-2 border-white transition-colors"
-                  style={{ background: dot }}
-                />
-                <p className={`text-xs ${reached ? "font-medium text-gray-900" : "text-gray-400"}`}>
-                  {e.label}
-                  {active && (
-                    <span className="ml-1.5 inline-flex items-center gap-0.5 text-[10px] font-medium" style={{ color: BRAND.blue }}>
-                      <span className="w-1 h-1 rounded-full animate-pulse" style={{ background: BRAND.blue }} />
-                      Live
-                    </span>
-                  )}
-                </p>
-                <p className="text-[10px] text-gray-400 mt-0.5">{e.sublabel}</p>
-              </li>
-            );
-          })}
-        </ol>
+    <aside className="p-6 md:p-8 flex flex-col gap-6" style={{ background: D.bg }}>
+      {/* Ledger header */}
+      <div className="flex items-center justify-between">
+        <span
+          className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em]"
+          style={{ color: D.faint }}
+        >
+          <span className="relative flex h-1.5 w-1.5">
+            <span
+              className="absolute inline-flex h-full w-full rounded-full animate-ping"
+              style={{ background: SIGNAL.base, opacity: 0.7 }}
+            />
+            <span
+              className="relative inline-flex rounded-full h-1.5 w-1.5"
+              style={{ background: SIGNAL.base }}
+            />
+          </span>
+          payment events
+        </span>
+        <span className="font-mono text-[11px]" style={{ color: D.ghost }}>
+          rcv·{txnId}
+        </span>
       </div>
 
-      <div className="border-t border-gray-100 pt-4">
-        <h3 className="text-[10px] uppercase font-semibold text-gray-400 tracking-wider mb-3">
+      {/* Event ledger — mono keys, spine + progressive fill */}
+      <div className="relative">
+        {events.map((e, i) => {
+          const reached = reachedIdx >= order.indexOf(e.id);
+          const active = stage === e.id;
+          const isLast = i === events.length - 1;
+          const nextReached =
+            !isLast && reachedIdx >= order.indexOf(events[i + 1].id);
+          const c = LEDGER_TONE[e.id as keyof typeof LEDGER_TONE];
+          const stamp = rel(e.id, active);
+          return (
+            <div key={e.id} className="flex gap-3.5">
+              {/* spine + node */}
+              <div className="flex flex-col items-center">
+                <span
+                  className="relative mt-1 flex items-center justify-center flex-shrink-0"
+                  style={{ width: 12, height: 12 }}
+                >
+                  {active && (
+                    <span
+                      className="absolute inline-flex rounded-full animate-ping"
+                      style={{ width: 12, height: 12, background: c, opacity: 0.5 }}
+                    />
+                  )}
+                  <span
+                    className="rounded-full transition-all duration-300"
+                    style={{
+                      width: 10,
+                      height: 10,
+                      background: reached ? c : "transparent",
+                      border: reached ? "none" : `2px solid ${D.lineActive}`,
+                      boxShadow: reached ? `0 0 0 4px ${c}22` : "none",
+                    }}
+                  />
+                </span>
+                {!isLast && (
+                  <span
+                    className="relative w-px flex-1 my-1"
+                    style={{ background: D.lineHi, minHeight: 24 }}
+                  >
+                    <span
+                      className={`absolute inset-0 ${nextReached ? "sy-draw-y" : ""}`}
+                      style={{
+                        background: nextReached ? c : "transparent",
+                        transformOrigin: "top",
+                      }}
+                    />
+                  </span>
+                )}
+              </div>
+
+              {/* content */}
+              <div
+                className={`flex-1 pb-5 transition-opacity duration-300 ${
+                  reached ? "opacity-100" : "opacity-40"
+                }`}
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <span
+                    className="font-mono text-[11px]"
+                    style={{ color: reached ? c : D.faint }}
+                  >
+                    {e.code}
+                  </span>
+                  <div className="flex items-center gap-2 flex-shrink-0">
+                    {active && (
+                      <span
+                        className="inline-flex items-center gap-1 font-mono text-[10px]"
+                        style={{ color: c }}
+                      >
+                        <span
+                          className="w-1 h-1 rounded-full animate-pulse"
+                          style={{ background: c }}
+                        />
+                        LIVE
+                      </span>
+                    )}
+                    {reached && stamp && (
+                      <span
+                        className="font-mono text-[10px] tabular-nums"
+                        style={{ color: D.ghost }}
+                      >
+                        {stamp}
+                      </span>
+                    )}
+                  </div>
+                </div>
+                <p
+                  className="mt-1 text-[14px] font-medium"
+                  style={{ color: reached ? D.text : D.faint }}
+                >
+                  {e.label}
+                </p>
+                <p className="text-[12px]" style={{ color: D.faint }}>
+                  {e.sublabel}
+                </p>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Receipt */}
+      <div className="pt-5" style={{ borderTop: `1px solid ${D.line}` }}>
+        <h3 className={`${LABEL} mb-3`} style={{ color: D.faint }}>
           Receipt
         </h3>
-        <div className="space-y-2 text-xs">
-          <ReceiptRow label="Token" value={
-            <span className="inline-flex items-center gap-1.5">
-              <TokenIcon symbol={token} size={14} />
-              {token}
-            </span>
-          } />
-          <ReceiptRow label="Network" value={
-            <span className="inline-flex items-center gap-1.5">
-              <NetworkIcon network={network} size={14} />
-              {networkLabel(network)}
-            </span>
-          } />
+        <div className="space-y-2.5 text-[12px]">
+          <ReceiptRow
+            label="Token"
+            value={
+              <span
+                className="inline-flex items-center gap-1.5"
+                style={{ color: D.dim }}
+              >
+                <TokenIcon symbol={token} size={14} />
+                {token}
+              </span>
+            }
+          />
+          <ReceiptRow
+            label="Network"
+            value={
+              <span
+                className="inline-flex items-center gap-1.5"
+                style={{ color: D.dim }}
+              >
+                <NetworkIcon network={network} size={14} />
+                {networkLabel(network)}
+              </span>
+            }
+          />
           <ReceiptRow label="Amount" value={`$${amount.toFixed(2)}`} />
           <ReceiptRow
             label={`Fee (${(FEE_PCT * 100).toFixed(1)}%)`}
             value={`-$${fee.toFixed(2)}`}
             muted
           />
-          <div className="border-t border-gray-100 pt-2 flex justify-between items-baseline">
-            <span className="text-[11px] uppercase font-semibold text-gray-400 tracking-wider">
+          <div
+            className="pt-2.5 flex justify-between items-center"
+            style={{ borderTop: `1px solid ${D.line}` }}
+          >
+            <span
+              className={`${LABEL} ${
+                stage === "settled" ? "-mx-2 px-2 py-1 rounded-md" : ""
+              }`}
+              style={{
+                color: D.faint,
+                background: stage === "settled" ? SIGNAL.soft : undefined,
+              }}
+            >
               Net received
             </span>
             <span
-              className="text-base font-semibold tabular-nums"
-              style={{ color: stage === "settled" ? "#059669" : "#9CA3AF" }}
+              className="inline-flex items-center gap-1.5 tabular-nums font-semibold"
+              style={{
+                fontSize: 17,
+                color: stage === "settled" ? SIGNAL.base : D.dim,
+              }}
             >
-              ${net.toFixed(2)}
+              {stage === "settled" && <CheckIcon size={13} />}${net.toFixed(2)}
             </span>
           </div>
         </div>
@@ -529,12 +954,23 @@ function ReceiptRow({
 }) {
   return (
     <div className="flex justify-between items-center">
-      <span className="text-gray-500">{label}</span>
+      <span style={{ color: D.faint }}>{label}</span>
       <span
-        className={`tabular-nums ${muted ? "text-gray-400" : "text-gray-900 font-medium"}`}
+        className="tabular-nums"
+        style={{ color: muted ? D.ghost : D.dim, fontWeight: muted ? 400 : 500 }}
       >
         {value}
       </span>
     </div>
+  );
+}
+
+function InfoGlyph({ size = 13, color = "currentColor" }: { size?: number; color?: string }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden>
+      <circle cx="12" cy="12" r="9" stroke={color} strokeWidth="1.8" />
+      <path d="M12 11v5" stroke={color} strokeWidth="1.8" strokeLinecap="round" />
+      <circle cx="12" cy="7.75" r="1.15" fill={color} />
+    </svg>
   );
 }

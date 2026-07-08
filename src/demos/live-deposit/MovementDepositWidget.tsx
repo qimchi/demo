@@ -1,64 +1,67 @@
 "use client";
 
-import { StableyardWidget } from "@stableyard/widget";
-import { BRAND } from "@/lib/tokens";
+import { useEffect, useRef } from "react";
+import { StableyardWidgetMock } from "@/components/StableyardWidgetMock";
+import { useSpeed } from "@/context/DemoContext";
+import { wait } from "@/utils/timing";
 
-// Recipient + destination for this deposit flow. Funds settle as USDCx on
-// Movement (chainId 10002). Token address/decimals are resolved by the
-// Stableyard routing API from the symbol — decimals pinned to 6 to match
-// Circle xReserve USDCx.
+// Recipient for this deposit flow. Funds settle as USDT on Movement.
 export const DEPOSIT_RECIPIENT =
   "0x4306873b21d23230d78baf80d39ef6a3d2a0109c4e43bb720027250ae19f92a3";
 
 export const MOVEMENT_USDCX = {
   chainId: 10002,
-  token: "USDCx",
+  token: "USDT",
   decimals: 6,
 } as const;
 
+// Terminal settlement payload surfaced to the scene so it can count the hero
+// amount up to the settled value.
+export type SettledResult = { sessionId: string; amount: number };
+
 type Props = {
-  // Fixed settlement amount in USD/USDCx. Omit for an open (pay-any) deposit.
   amount?: number;
   onStatusChange?: (status: string) => void;
-  onSettled?: (sessionId: string) => void;
+  onSettled?: (result: SettledResult) => void;
 };
 
+// Lightweight, non-connecting stand-in for the Stableyard widget. Auto-drives a
+// deposit → accepted → settled sequence so the scene animates, with zero wallet
+// infrastructure (no Privy / WalletConnect / SDKs).
 export default function MovementDepositWidget({
   amount,
   onStatusChange,
   onSettled,
 }: Props) {
-  const destination =
-    amount != null
-      ? { ...MOVEMENT_USDCX, amount: amount.toFixed(2) }
-      : MOVEMENT_USDCX;
+  const speed = useSpeed();
+  const settledAmount = amount ?? 500;
+  const cb = useRef({ onStatusChange, onSettled });
+  cb.current = { onStatusChange, onSettled };
+
+  useEffect(() => {
+    const ac = new AbortController();
+    (async () => {
+      try {
+        await wait(3600, speed, ac.signal);
+        cb.current.onStatusChange?.("accepted");
+        await wait(2200, speed, ac.signal);
+        cb.current.onStatusChange?.("settled");
+        cb.current.onSettled?.({
+          sessionId: `sess_${settledAmount.toFixed(0)}`,
+          amount: settledAmount,
+        });
+      } catch {
+        /* aborted */
+      }
+    })();
+    return () => ac.abort();
+  }, [speed, settledAmount]);
 
   return (
-    <StableyardWidget
+    <StableyardWidgetMock
+      amountUsd={settledAmount.toFixed(2)}
       recipient={DEPOSIT_RECIPIENT}
-      destination={destination}
-      mode="inline"
-      theme="light"
-      reference="demo-live-deposit"
-      // Polled status flips to "Payment accepted" once source funds are seen,
-      // while order polling continues to a terminal status.
-      softConfirmation
-      appearance={{
-        variables: {
-          colorPrimary: BRAND.blue,
-          colorBackground: "#ffffff",
-          colorText: "#111111",
-          colorTextSecondary: "#6B7280",
-          colorBorder: "#E5E7EB",
-          colorSuccess: "#059669",
-          colorError: "#E53935",
-          fontFamily: "var(--font-sans, Inter, system-ui, sans-serif)",
-          borderRadius: "16px",
-        },
-      }}
-      onStatusChange={(status) => onStatusChange?.(String(status))}
-      onSuccess={(result) => onSettled?.(result.sessionId)}
-      onError={(error) => console.error("[deposit] widget error", error)}
+      currency="USDT"
     />
   );
 }

@@ -14,17 +14,27 @@ export function Pill({
   tone,
   children,
   className = "",
+  dot = false,
 }: {
   tone: PillTone;
   children: React.ReactNode;
   className?: string;
+  /** Prepend a small status dot in the tone's foreground color. */
+  dot?: boolean;
 }) {
   const c = TONE[tone];
   return (
     <span
-      className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold tracking-wide uppercase border ${className}`}
+      className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold tracking-[0.04em] uppercase border ${className}`}
       style={{ background: c.bg, color: c.fg, borderColor: c.border }}
     >
+      {dot && (
+        <span
+          aria-hidden
+          className="inline-block w-1 h-1 rounded-full"
+          style={{ background: c.fg }}
+        />
+      )}
       {children}
     </span>
   );

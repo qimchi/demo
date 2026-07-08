@@ -1,104 +1,128 @@
-// Deterministic decorative QR. Doesn't decode — but reads as a QR at a glance,
-// which is all a sales-call demo needs. Seeded by a string so the same address
-// always renders the same pattern.
+"use client";
 
-import { memo } from "react";
+// Real, scannable QR — rendered in the "dotted" style (circular data modules +
+// rounded finder eyes + a center brand tile), like Base / WalletConnect codes.
+// Matrix comes from `qrcode` (level H so the center logo doesn't break scans).
+// Same export name/signature as before, so every caller upgrades for free.
 
-const SIZE = 21; // standard "version 1" QR proportions
+import { memo, useMemo } from "react";
+import QRCode from "qrcode";
+import { StableyardStar } from "@/components/icons";
 
-function hash32(str: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < str.length; i++) {
-    h ^= str.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return h >>> 0;
-}
-
-function nextRand(state: { s: number }): number {
-  // xorshift32
-  let x = state.s;
-  x ^= x << 13;
-  x ^= x >>> 17;
-  x ^= x << 5;
-  state.s = x >>> 0;
-  return state.s / 0xffffffff;
-}
-
-function isFinderArea(x: number, y: number) {
-  // 7x7 finder patterns at top-left, top-right, bottom-left.
-  const tl = x < 8 && y < 8;
-  const tr = x >= SIZE - 8 && y < 8;
-  const bl = x < 8 && y >= SIZE - 8;
-  return tl || tr || bl;
-}
-
-function inFinder(x: number, y: number, ox: number, oy: number) {
-  const lx = x - ox;
-  const ly = y - oy;
-  if (lx < 0 || ly < 0 || lx > 6 || ly > 6) return false;
-  // outer ring filled, gap, inner 3x3 filled
-  if (lx === 0 || lx === 6 || ly === 0 || ly === 6) return true;
-  if (lx >= 2 && lx <= 4 && ly >= 2 && ly <= 4) return true;
-  return false;
+function useMatrix(value: string) {
+  return useMemo(() => {
+    try {
+      const qr = QRCode.create(value || " ", { errorCorrectionLevel: "H" });
+      const size = qr.modules.size;
+      const get = (r: number, c: number) => qr.modules.get(r, c) === 1;
+      return { size, get };
+    } catch {
+      return { size: 0, get: () => false };
+    }
+  }, [value]);
 }
 
 export const FakeQR = memo(function FakeQR({
   seed,
   size = 168,
+  fgColor = "#0A0B0E",
+  bgColor = "#FFFFFF",
+  logo,
+  quiet = true,
 }: {
   seed: string;
   size?: number;
+  fgColor?: string;
+  bgColor?: string;
+  /** Center tile: an image src, and/or the tile background. Defaults to a
+   *  Stableyard star on an ink tile. */
+  logo?: { src?: string; bg?: string; size?: number };
+  quiet?: boolean;
 }) {
-  const cell = size / SIZE;
-  const state = { s: hash32(seed) || 1 };
+  const { size: n, get } = useMatrix(seed);
 
-  const cells: { x: number; y: number; on: boolean }[] = [];
-  for (let y = 0; y < SIZE; y++) {
-    for (let x = 0; x < SIZE; x++) {
-      let on = false;
-      // Finder patterns
-      if (inFinder(x, y, 0, 0) || inFinder(x, y, SIZE - 7, 0) || inFinder(x, y, 0, SIZE - 7)) {
-        on = true;
-      } else if (isFinderArea(x, y)) {
-        on = false; // quiet zone around finders
-      } else if (x === 6 || y === 6) {
-        // timing pattern
-        on = (x + y) % 2 === 0;
-      } else {
-        on = nextRand(state) > 0.52;
+  const code = useMemo(() => {
+    if (!n) return null;
+    const dots: React.ReactNode[] = [];
+    // Center logo excavation window (in module units).
+    const logoUnits = Math.round(n * 0.26);
+    const lo = Math.floor((n - logoUnits) / 2);
+    const hi = lo + logoUnits;
+
+    const inFinder = (r: number, c: number) =>
+      (r < 7 && c < 7) || (r < 7 && c >= n - 7) || (r >= n - 7 && c < 7);
+    const inLogo = (r: number, c: number) =>
+      r >= lo - 1 && r < hi + 1 && c >= lo - 1 && c < hi + 1;
+
+    for (let r = 0; r < n; r++) {
+      for (let c = 0; c < n; c++) {
+        if (inFinder(r, c) || inLogo(r, c)) continue;
+        if (get(r, c)) {
+          dots.push(
+            <circle key={`${r}-${c}`} cx={c + 0.5} cy={r + 0.5} r={0.42} fill={fgColor} />,
+          );
+        }
       }
-      cells.push({ x, y, on });
     }
-  }
+
+    // Rounded finder eye at (fx,fy) in module coords.
+    const eye = (fx: number, fy: number, key: string) => (
+      <g key={key}>
+        <rect x={fx} y={fy} width={7} height={7} rx={2.1} fill={fgColor} />
+        <rect x={fx + 1} y={fy + 1} width={5} height={5} rx={1.5} fill={bgColor} />
+        <rect x={fx + 2} y={fy + 2} width={3} height={3} rx={1} fill={fgColor} />
+      </g>
+    );
+
+    return (
+      <svg width={size} height={size} viewBox={`0 0 ${n} ${n}`} shapeRendering="geometricPrecision" role="img" aria-label="Payment QR code">
+        <rect x={0} y={0} width={n} height={n} fill={bgColor} />
+        {dots}
+        {eye(0, 0, "tl")}
+        {eye(n - 7, 0, "tr")}
+        {eye(0, n - 7, "bl")}
+      </svg>
+    );
+  }, [n, get, fgColor, bgColor, size]);
+
+  const tileSize = logo?.size ?? Math.round(size * 0.22);
+
+  const inner = (
+    <div className="relative flex items-center justify-center" style={{ width: size, height: size }}>
+      {code}
+      {/* center brand tile */}
+      <span
+        className="absolute rounded-[26%] flex items-center justify-center"
+        style={{
+          width: tileSize,
+          height: tileSize,
+          background: logo?.bg ?? "#0A0B0E",
+          boxShadow: `0 0 0 3px ${bgColor}`,
+        }}
+      >
+        {logo?.src ? (
+          <img src={logo.src} alt="" style={{ width: tileSize * 0.62, height: tileSize * 0.62, objectFit: "contain" }} />
+        ) : (
+          <StableyardStar size={Math.round(tileSize * 0.66)} color="transparent" />
+        )}
+      </span>
+    </div>
+  );
+
+  if (!quiet) return inner;
 
   return (
     <div
-      className="rounded-lg p-3 border border-gray-200 bg-white"
-      style={{ width: size + 24, height: size + 24 }}
-      aria-hidden
+      className="rounded-2xl p-3.5"
+      style={{
+        background: bgColor,
+        boxShadow: "0 1px 2px rgba(16,24,40,0.04), 0 12px 34px -14px rgba(16,24,40,0.22)",
+        border: "1px solid #EDEFF3",
+        width: size + 28,
+        height: size + 28,
+      }}
     >
-      <svg
-        width={size}
-        height={size}
-        viewBox={`0 0 ${SIZE} ${SIZE}`}
-        shapeRendering="crispEdges"
-      >
-        {cells
-          .filter((c) => c.on)
-          .map((c) => (
-            <rect
-              key={`${c.x}-${c.y}`}
-              x={c.x}
-              y={c.y}
-              width={1}
-              height={1}
-              fill="#0A0B0E"
-            />
-          ))}
-      </svg>
-      {/* size used by parent only — keep cell math here */}
-      <span className="hidden">{cell}</span>
+      {inner}
     </div>
   );
 });

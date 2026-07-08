@@ -1,21 +1,23 @@
-import { POPX } from "@/lib/tokens";
+import { D, POPX } from "@/lib/tokens";
 
 // Two-step "01. Payment ─ 02. Shipment" indicator from the PopX checkout.
-// Yellow dot = active, light circle = upcoming.
+// Yellow dot = active, hairline circle = upcoming. Mono keys on the dark suite.
 export function StepIndicator({
   active,
 }: {
   active: 1 | 2;
 }) {
   return (
-    <div className="flex flex-col items-center gap-2 select-none">
-      <div className="flex items-center gap-3 text-[13px] font-bold tracking-tight">
-        <span className={active === 1 ? "text-gray-900" : "text-gray-400"}>
-          01.&nbsp;Payment
+    <div className="flex flex-col items-center gap-2.5 select-none">
+      <div className="flex items-center gap-3 font-mono text-[11px] uppercase tracking-[0.16em]">
+        <span style={{ color: active === 1 ? D.text : D.ghost }}>
+          01 · Payment
         </span>
-        <span className="text-gray-300 hidden sm:inline">&nbsp;</span>
-        <span className={active === 2 ? "text-gray-900" : "text-gray-400"}>
-          02.&nbsp;Shipment
+        <span className="hidden sm:inline" style={{ color: D.line }}>
+          —
+        </span>
+        <span style={{ color: active === 2 ? D.text : D.ghost }}>
+          02 · Shipment
         </span>
       </div>
       <div className="flex items-center gap-3">
@@ -24,8 +26,7 @@ export function StepIndicator({
           aria-hidden
           className="block h-px w-24 sm:w-40"
           style={{
-            backgroundImage:
-              "repeating-linear-gradient(90deg, #C9C9C9 0 4px, transparent 4px 8px)",
+            backgroundImage: `repeating-linear-gradient(90deg, ${D.lineHi} 0 4px, transparent 4px 8px)`,
           }}
         />
         <Dot active={active === 2} />
@@ -40,11 +41,11 @@ function Dot({ active }: { active: boolean }) {
       className="w-3.5 h-3.5 rounded-full flex items-center justify-center"
       style={{
         background: active ? POPX.yellow : "transparent",
-        border: active ? "none" : "1.5px solid #D4D4D4",
+        border: active ? "none" : `1.5px solid ${D.lineActive}`,
       }}
     >
       {active && (
-        <span className="w-1.5 h-1.5 rounded-full" style={{ background: "#0A0A0A" }} />
+        <span className="w-1.5 h-1.5 rounded-full" style={{ background: POPX.black }} />
       )}
     </span>
   );

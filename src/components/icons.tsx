@@ -231,21 +231,55 @@ export function ArrowRightIcon({ size, className, ...rest }: IconProps) {
   );
 }
 
-export function StableyardMark({ size = 20 }: { size?: number }) {
-  // Compact brand mark — small dotted square reminiscent of a stable stack.
+export function TapIcon({ size, className, ...rest }: IconProps) {
+  // Contactless card + radiating waves — reads as "tap to pay".
+  return (
+    <svg {...baseProps(size, className)} {...rest}>
+      <rect x="2.5" y="6" width="12" height="12" rx="2.2" />
+      <path d="M2.5 10h12" />
+      <path d="M17.5 8.5a5 5 0 010 7M20 6a8.5 8.5 0 010 12" />
+    </svg>
+  );
+}
+
+export function StableyardStar({
+  size = 20,
+  className,
+  color = "#0A0B0E",
+}: {
+  size?: number;
+  className?: string;
+  color?: string;
+}) {
+  // 4-point sparkle used as the "Pay" brand glyph on payment surfaces.
   return (
     <svg
       width={size}
       height={size}
-      viewBox="0 0 20 20"
+      viewBox="0 0 24 24"
       fill="none"
+      className={className}
       aria-hidden
     >
-      <rect x="0.5" y="0.5" width="19" height="19" rx="5" fill="#0A0B0E" />
-      <circle cx="6.5" cy="7" r="1.4" fill="#fff" />
-      <circle cx="13.5" cy="7" r="1.4" fill="#fff" opacity="0.55" />
-      <circle cx="6.5" cy="13" r="1.4" fill="#fff" opacity="0.55" />
-      <circle cx="13.5" cy="13" r="1.4" fill="#fff" />
+      <rect width="24" height="24" rx="7" fill={color} />
+      <path
+        d="M12 5.2c.35 2.9 1.9 4.45 4.8 4.8-2.9.35-4.45 1.9-4.8 4.8-.35-2.9-1.9-4.45-4.8-4.8 2.9-.35 4.45-1.9 4.8-4.8z"
+        fill="#fff"
+      />
     </svg>
+  );
+}
+
+export function StableyardMark({ size = 20 }: { size?: number }) {
+  // The real Stableyard brand mark (notched-chip logo).
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src="/logoblack.png"
+      width={size}
+      height={size}
+      alt="Stableyard"
+      style={{ display: "block", objectFit: "contain" }}
+    />
   );
 }

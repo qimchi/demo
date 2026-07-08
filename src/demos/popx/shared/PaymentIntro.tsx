@@ -2,26 +2,28 @@
 
 /* eslint-disable @next/next/no-img-element */
 import { useState } from "react";
+import { StableyardMark } from "@/components/icons";
+import { D, POPX } from "@/lib/tokens";
 
 // ─── Tokens ────────────────────────────────────────────────────────────────
-// Kept as inline constants so this body is self-contained and matches the
-// real Stableyard widget visuals exactly. The modal shell wraps it with the
-// header + "Powered by stableyard" footer.
+// Dark-suite palette, kept as inline constants so this body stays self-contained.
+// The Dope pay identity stays black; the modal shell wraps it with the header +
+// "Powered by stableyard" footer.
 
 const C = {
-  bg: "#FFFFFF",
-  bgSubtle: "#F7F7F8",
-  ink: "#0E0E10",
-  textSub: "#5C5C66",
-  textMuted: "#9A9AA3",
-  border: "#E6E6EB",
-  borderHov: "#D4D4DC",
-  primary: "#1A1A1A",
-  primaryHv: "#2B2B2B",
-  verified: "#2563EB",
+  bg: D.surface2,
+  bgSubtle: D.raised,
+  ink: D.text,
+  textSub: D.dim,
+  textMuted: D.faint,
+  border: D.line,
+  borderHov: D.lineActive,
+  primary: POPX.black, // Dope black identity CTA
+  primaryHv: D.raised,
+  verified: "#5AA9FF",
 };
 
-const FONT = `-apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif`;
+const FONT = `var(--font-sans), "Schibsted Grotesk", -apple-system, BlinkMacSystemFont, "Inter", system-ui, sans-serif`;
 const RADIUS = 12;
 
 export interface PaymentIntroProps {
@@ -58,11 +60,24 @@ export function PaymentIntro({
       <div style={{ textAlign: "center", marginBottom: 14 }}>
         <div
           style={{
+            fontSize: 10,
+            fontWeight: 600,
+            textTransform: "uppercase",
+            letterSpacing: "0.16em",
+            color: C.textMuted,
+            marginBottom: 6,
+          }}
+        >
+          Amount due
+        </div>
+        <div
+          style={{
             fontSize: 44,
             fontWeight: 700,
             color: C.ink,
             lineHeight: 1.1,
             letterSpacing: "-0.03em",
+            fontVariantNumeric: "tabular-nums",
           }}
         >
           ${amount.toFixed(2)}
@@ -101,11 +116,11 @@ export function PaymentIntro({
           width: "100%",
           padding: "15px 20px",
           borderRadius: RADIUS,
-          border: "none",
+          border: "1px solid transparent",
           background: hovered === "dope" ? C.primaryHv : C.primary,
           color: "#fff",
           fontSize: 15,
-          fontWeight: 500,
+          fontWeight: 600,
           fontFamily: FONT,
           letterSpacing: "-0.01em",
           cursor: "pointer",
@@ -113,6 +128,7 @@ export function PaymentIntro({
           alignItems: "center",
           justifyContent: "center",
           gap: 10,
+          boxShadow: "0 10px 24px -14px rgba(10,10,10,0.7)",
           transition: "background-color 0.15s ease",
         }}
       >
@@ -150,7 +166,8 @@ export function PaymentIntro({
       <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         <SecondaryRow
           label="Pay with Stableyard"
-          sublabel="USDCx on Movement · powered by the widget"
+          sublabel="USDT on Movement · powered by the widget"
+          icon={<StableyardMark size={18} />}
           hovered={hovered === "widget"}
           onMouseEnter={() => setHovered("widget")}
           onMouseLeave={() => setHovered(null)}
@@ -159,6 +176,7 @@ export function PaymentIntro({
         <SecondaryRow
           label="Pay on address"
           sublabel="Send from any wallet or exchange"
+          icon={<LinkGlyph />}
           hovered={hovered === "address"}
           onMouseEnter={() => setHovered("address")}
           onMouseLeave={() => setHovered(null)}
@@ -167,6 +185,7 @@ export function PaymentIntro({
         <SecondaryRow
           label="Connect wallet"
           sublabel="MetaMask, Phantom, Coinbase & more"
+          icon={<WalletsGlyph />}
           hovered={hovered === "wallet"}
           onMouseEnter={() => setHovered("wallet")}
           onMouseLeave={() => setHovered(null)}
@@ -198,6 +217,7 @@ export function PaymentIntro({
 function SecondaryRow({
   label,
   sublabel,
+  icon,
   hovered,
   onClick,
   onMouseEnter,
@@ -205,6 +225,7 @@ function SecondaryRow({
 }: {
   label: string;
   sublabel: string;
+  icon: React.ReactNode;
   hovered: boolean;
   onClick: () => void;
   onMouseEnter: () => void;
@@ -218,9 +239,10 @@ function SecondaryRow({
       style={{
         display: "flex",
         alignItems: "center",
+        gap: 12,
         justifyContent: "space-between",
         width: "100%",
-        padding: "14px 16px",
+        padding: "12px 14px",
         borderRadius: RADIUS,
         background: hovered ? C.bgSubtle : "transparent",
         border: `1px solid ${hovered ? C.borderHov : C.border}`,
@@ -230,7 +252,23 @@ function SecondaryRow({
         fontFamily: FONT,
       }}
     >
-      <div>
+      <span
+        aria-hidden
+        style={{
+          flexShrink: 0,
+          width: 36,
+          height: 36,
+          borderRadius: 10,
+          border: `1px solid ${D.lineHi}`,
+          background: D.raised,
+          display: "inline-flex",
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        {icon}
+      </span>
+      <div style={{ flex: 1, minWidth: 0 }}>
         <div
           style={{
             fontSize: 14,
@@ -288,6 +326,45 @@ export function DopeLogo({ size = 20 }: { size?: number }) {
       height={size}
       style={{ width: size, height: size, objectFit: "contain", display: "block" }}
     />
+  );
+}
+
+// Chain/link glyph — "Pay on address".
+function LinkGlyph() {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke={C.ink}
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M10 13a5 5 0 0 0 7.07 0l2.83-2.83a5 5 0 0 0-7.07-7.07L11.5 4.5" />
+      <path d="M14 11a5 5 0 0 0-7.07 0L4.1 13.83a5 5 0 0 0 7.07 7.07l1.32-1.32" />
+    </svg>
+  );
+}
+
+// Stacked-wallets glyph — "Connect wallet".
+function WalletsGlyph() {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke={C.ink}
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <rect x="3" y="7" width="18" height="13" rx="2.5" />
+      <path d="M16 12.5h2.5" />
+      <path d="M6 7V5.5A2 2 0 0 1 8 3.5h9" />
+    </svg>
   );
 }
 

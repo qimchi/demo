@@ -6,10 +6,12 @@ import {
   DepositIcon,
   AcceptanceIcon,
   WidgetsIcon,
+  TapIcon,
 } from "@/components/icons";
 
 export type ModuleId =
   | "dashboard"
+  | "tap-to-settle"
   | "popx"
   | "popx-pos"
   | "deposits"
@@ -45,6 +47,16 @@ export const MODULES: readonly ModuleMeta[] = [
       "View activity, balances, settlement health, and recent payment events.",
     status: "interactive",
     icon: DashboardIcon,
+  },
+  {
+    id: "tap-to-settle",
+    path: "/tap-to-settle",
+    label: "Tap to Settle",
+    title: "Tap to Settled",
+    description:
+      "A card tap becomes a stablecoin transfer and a next-day bank payout — watch a live transaction settle end to end.",
+    status: "interactive",
+    icon: TapIcon,
   },
   {
     id: "popx",
@@ -92,8 +104,8 @@ export const MODULES: readonly ModuleMeta[] = [
     label: "Acceptance",
     title: "Stablecoin Acceptance",
     description:
-      "How merchants accept stablecoins inside existing checkout flows.",
-    status: "preview",
+      "Drop stablecoin acceptance into an existing merchant checkout — pay by card or by USDC via the live Stableyard widget.",
+    status: "interactive",
     icon: AcceptanceIcon,
   },
   {

@@ -10,12 +10,10 @@ import {
   CloseIcon,
   StableyardMark,
 } from "@/components/icons";
-import { BRAND, SHADOW } from "@/lib/tokens";
+import { D, SIGNAL } from "@/lib/tokens";
 import { SpeedToggle } from "./SpeedToggle";
 
-// Compact top bar shown only on mobile (the desktop sidebar handles
-// nav otherwise). Holds: Back-to-hub link · current-module dropdown ·
-// Speed toggle.
+// Compact top bar shown only on mobile (the desktop sidebar handles nav).
 export function MobileBar() {
   const pathname = usePathname();
   const active = moduleByPath(pathname);
@@ -28,7 +26,6 @@ export function MobileBar() {
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
 
-  // Close the menu after route change.
   useEffect(() => {
     setOpen(false);
   }, [pathname]);
@@ -37,11 +34,15 @@ export function MobileBar() {
   const ActiveIcon = active.icon;
 
   return (
-    <header className="md:hidden h-12 border-b border-gray-200 bg-white flex items-center justify-between px-3 shrink-0">
+    <header
+      className="md:hidden h-12 flex items-center justify-between px-3 shrink-0"
+      style={{ background: D.surface, borderBottom: `1px solid ${D.line}` }}
+    >
       <Link
         href="/"
         aria-label="Back to hub"
-        className="w-9 h-9 rounded-lg flex items-center justify-center text-gray-600 hover:bg-gray-100"
+        className="w-9 h-9 rounded-lg flex items-center justify-center transition-colors"
+        style={{ color: D.dim }}
       >
         <ArrowLeftIcon size={16} />
       </Link>
@@ -50,16 +51,17 @@ export function MobileBar() {
         <StableyardMark size={16} />
         <button
           onClick={() => setOpen((v) => !v)}
-          className="flex items-center gap-1.5 px-2 py-1 rounded-md text-[12px] font-semibold text-gray-900"
+          className="flex items-center gap-1.5 rounded-lg px-2 py-1 text-[12.5px] font-semibold"
+          style={{ color: D.text, background: D.raised, border: `1px solid ${D.line}` }}
         >
           <span
-            className="w-4 h-4 rounded-sm flex items-center justify-center"
-            style={{ background: BRAND.blueLight, color: BRAND.blue }}
+            className="w-[18px] h-[18px] rounded-md flex items-center justify-center"
+            style={{ background: SIGNAL.soft, color: SIGNAL.base }}
           >
             <ActiveIcon size={11} />
           </span>
           {active.label}
-          <ChevronDownIcon size={11} className="text-gray-400" />
+          <ChevronDownIcon size={11} style={{ color: D.faint }} />
         </button>
       </div>
 
@@ -70,21 +72,18 @@ export function MobileBar() {
           <button
             aria-label="Close menu"
             onClick={() => setOpen(false)}
-            className="fixed inset-0 z-30 bg-black/15"
+            className="fixed inset-0 z-30"
+            style={{ background: "rgba(0,0,0,0.5)" }}
           />
           <div
-            className="absolute left-3 right-3 top-[52px] z-40 bg-white border border-gray-200 rounded-xl py-2"
-            style={{ boxShadow: SHADOW.popover }}
+            className="absolute left-3 right-3 top-[52px] z-40 rounded-xl py-2"
+            style={{ background: D.surface2, border: `1px solid ${D.lineHi}`, boxShadow: "0 24px 50px -20px rgba(0,0,0,0.8)" }}
           >
-            <div className="flex items-center justify-between px-3 pb-2 border-b border-gray-100">
-              <span className="text-[10px] uppercase font-semibold text-gray-400 tracking-wider">
+            <div className="flex items-center justify-between px-3 pb-2" style={{ borderBottom: `1px solid ${D.line}` }}>
+              <span className="font-mono text-[10px] uppercase tracking-wider" style={{ color: D.faint }}>
                 Demos
               </span>
-              <button
-                aria-label="Close"
-                onClick={() => setOpen(false)}
-                className="text-gray-400 hover:text-gray-600 p-0.5"
-              >
+              <button aria-label="Close" onClick={() => setOpen(false)} className="p-0.5" style={{ color: D.faint }}>
                 <CloseIcon size={14} />
               </button>
             </div>
@@ -96,27 +95,26 @@ export function MobileBar() {
                   <li key={m.id}>
                     <Link
                       href={m.path}
-                      className={`w-full flex items-center gap-3 px-3 py-2 text-left text-[13px] transition-colors ${
-                        isActive
-                          ? "bg-gray-50 text-gray-900 font-semibold"
-                          : "text-gray-700 hover:bg-gray-50"
-                      }`}
+                      className="relative w-full flex items-center gap-3 px-3 py-2 text-left text-[13px] transition-colors"
+                      style={{ color: isActive ? D.text : D.dim, background: isActive ? D.raised : "transparent", fontWeight: isActive ? 600 : 400 }}
                     >
+                      {isActive && (
+                        <span
+                          aria-hidden
+                          className="absolute left-0 top-1/2 -translate-y-1/2 w-[2px] h-6 rounded-full"
+                          style={{ background: SIGNAL.base }}
+                        />
+                      )}
                       <span
                         className="w-7 h-7 rounded-md flex items-center justify-center"
                         style={{
-                          background: isActive ? BRAND.blueLight : "#F3F4F6",
-                          color: isActive ? BRAND.blue : "#6B7280",
+                          background: isActive ? SIGNAL.soft : D.raised,
+                          color: isActive ? SIGNAL.base : D.faint,
                         }}
                       >
                         <Icon size={15} />
                       </span>
                       <span className="flex-1 min-w-0 truncate">{m.title}</span>
-                      {m.status === "preview" && (
-                        <span className="text-[9px] uppercase tracking-wider text-gray-400">
-                          Preview
-                        </span>
-                      )}
                     </Link>
                   </li>
                 );

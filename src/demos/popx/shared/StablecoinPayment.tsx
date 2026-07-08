@@ -1,10 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { BRAND, SHADOW } from "@/lib/tokens";
+import { D, SIGNAL } from "@/lib/tokens";
 import { TokenIcon } from "@/components/ui/TokenIcon";
 import { NetworkIcon } from "@/components/ui/NetworkIcon";
-import { Pill } from "@/components/ui/Pill";
 import { CheckIcon, CopyIcon } from "@/components/icons";
 import { networkLabel, NETWORKS } from "@/data/networks";
 import type { Network } from "@/data/tokens";
@@ -18,6 +17,9 @@ import { formatCents } from "./products";
 type Stage = "waiting" | "confirming" | "settled";
 
 const COUNTDOWN_SECONDS = 600; // 10:00 — purely cosmetic ticking timer
+
+// Blue used only as a semantic "in-progress" status color on the dark suite.
+const PROG_BLUE = "#5AA9FF";
 
 export function StablecoinPayment({
   amountCents,
@@ -87,36 +89,40 @@ export function StablecoinPayment({
   return (
     <div className="flex flex-col items-center gap-4">
       <div className="text-center">
-        <div className="text-[10px] uppercase tracking-wider font-semibold text-gray-400">
+        <div className="font-mono text-[10px] uppercase tracking-[0.16em]" style={{ color: D.faint }}>
           {stage === "settled" ? "Paid" : "Send exactly"}
         </div>
-        <div className="mt-0.5 text-[26px] font-semibold tracking-tight text-gray-900 tabular-nums">
+        <div
+          className="mt-0.5 tabular-nums"
+          style={{ fontSize: 34, fontWeight: 700, letterSpacing: "-0.03em", color: D.text }}
+        >
           {formatCents(amountCents)}
         </div>
-        <div className="mt-1 inline-flex items-center gap-1.5 text-[11px] text-gray-500">
+        <div className="mt-1 inline-flex items-center gap-1.5 text-[11px]" style={{ color: D.dim }}>
           <TokenIcon symbol={token} size={14} />
           {token}
-          <span className="text-gray-300">·</span>
+          <span style={{ color: D.line }}>·</span>
           <NetworkIcon network={network} size={12} />
           {networkLabel(network)}
         </div>
       </div>
 
+      {/* Light QR medallion — high-contrast + scannable against the dark shell. */}
       <div className="relative">
         <FakeQR seed={address} size={qrSize} />
         <div className="absolute inset-0 flex items-center justify-center" aria-hidden>
           <span
-            className="w-9 h-9 rounded-lg flex items-center justify-center bg-white border border-gray-200"
-            style={{ boxShadow: SHADOW.subtle }}
+            className="w-9 h-9 rounded-lg flex items-center justify-center bg-white"
+            style={{ border: "1px solid #E6E6EB" }}
           >
             <TokenIcon symbol={token} size={20} />
           </span>
         </div>
         {stage === "settled" && (
-          <div className="absolute inset-0 flex items-center justify-center bg-white/85 rounded-lg backdrop-blur-sm">
+          <div className="absolute inset-0 flex items-center justify-center bg-white/85 rounded-2xl backdrop-blur-sm">
             <div
-              className="w-12 h-12 rounded-full bg-emerald-500 text-white flex items-center justify-center"
-              style={{ boxShadow: SHADOW.popover }}
+              className="sy-pop w-12 h-12 rounded-full flex items-center justify-center"
+              style={{ background: SIGNAL.base, color: SIGNAL.text, boxShadow: SIGNAL.glow }}
             >
               <CheckIcon size={22} />
             </div>
@@ -125,25 +131,31 @@ export function StablecoinPayment({
       </div>
 
       {showAddress && (
-        <button
-          onClick={copy}
-          className="group w-full max-w-[320px] flex items-center justify-between gap-3 rounded-lg border border-gray-200 bg-gray-50 hover:bg-white px-3 py-2 transition-colors"
-        >
-          <span className="font-mono text-[11px] text-gray-700 truncate">
-            {shortenAddress(address, 6, 6)}
-          </span>
-          <span className="flex items-center gap-1 text-[11px] font-medium text-gray-500 group-hover:text-gray-900 flex-shrink-0">
+        <div className="w-full max-w-[320px] flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className="font-mono text-[10px] uppercase tracking-[0.16em]" style={{ color: D.faint }}>
+              Payment address
+            </div>
+            <div className="font-mono text-[12px] truncate" style={{ color: D.dim }}>
+              {shortenAddress(address, 10, 8)}
+            </div>
+          </div>
+          <button
+            onClick={copy}
+            className="flex-shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-semibold transition-colors"
+            style={{ background: D.raised, color: D.dim, border: `1px solid ${D.line}`, borderRadius: 999 }}
+          >
             {copied ? (
               <>
-                <CheckIcon size={11} /> Copied
+                <CheckIcon size={12} /> Copied
               </>
             ) : (
               <>
-                <CopyIcon size={11} /> Copy
+                <CopyIcon size={12} /> Copy
               </>
             )}
-          </span>
-        </button>
+          </button>
+        </div>
       )}
 
       <StatusRow stage={stage} progress={progress} secondsLeft={secondsLeft} network={network} />
@@ -164,13 +176,16 @@ function StatusRow({
 }) {
   if (stage === "waiting") {
     return (
-      <div className="w-full max-w-[320px] rounded-lg border border-gray-200 px-3 py-2 flex items-center gap-2.5 bg-white">
+      <div
+        className="w-full max-w-[320px] rounded-lg px-3 py-2 flex items-center gap-2.5"
+        style={{ background: D.bg, border: `1px solid ${D.line}` }}
+      >
         <span className="relative flex h-2 w-2 flex-shrink-0">
-          <span className="absolute inline-flex h-full w-full rounded-full opacity-60 animate-ping" style={{ background: BRAND.blue }} />
-          <span className="relative inline-flex rounded-full h-2 w-2" style={{ background: BRAND.blue }} />
+          <span className="absolute inline-flex h-full w-full rounded-full opacity-60 animate-ping" style={{ background: PROG_BLUE }} />
+          <span className="relative inline-flex rounded-full h-2 w-2" style={{ background: PROG_BLUE }} />
         </span>
-        <span className="text-[11px] font-medium text-gray-900 flex-1">Waiting for payment</span>
-        <span className="text-[10px] tabular-nums text-gray-400 font-mono">
+        <span className="text-[11px] font-medium flex-1" style={{ color: D.text }}>Waiting for payment</span>
+        <span className="font-mono text-[10px] tabular-nums" style={{ color: D.faint }}>
           {formatCountdown(secondsLeft)}
         </span>
       </div>
@@ -178,30 +193,44 @@ function StatusRow({
   }
   if (stage === "confirming") {
     return (
-      <div className="w-full max-w-[320px] rounded-lg border border-gray-200 px-3 py-2 bg-white">
+      <div
+        className="w-full max-w-[320px] rounded-lg px-3 py-2"
+        style={{ background: D.bg, border: `1px solid ${D.line}` }}
+      >
         <div className="flex items-center gap-2.5 mb-1.5">
-          <span className="w-2 h-2 rounded-full" style={{ background: BRAND.blue }} />
-          <span className="text-[11px] font-medium text-gray-900 flex-1">
+          <span className="w-2 h-2 rounded-full" style={{ background: PROG_BLUE }} />
+          <span className="text-[11px] font-medium flex-1" style={{ color: D.text }}>
             Confirming on {networkLabel(network)}…
           </span>
-          <span className="text-[10px] tabular-nums text-gray-500">{progress}%</span>
+          <span className="font-mono text-[10px] tabular-nums" style={{ color: D.dim }}>{progress}%</span>
         </div>
-        <div className="h-1 rounded-full bg-gray-100 overflow-hidden">
+        <div className="h-1 rounded-full overflow-hidden" style={{ background: D.raised }}>
           <div
             className="h-full transition-[width] duration-200 ease-out"
-            style={{ width: `${progress}%`, background: BRAND.blue }}
+            style={{ width: `${progress}%`, background: PROG_BLUE }}
           />
         </div>
       </div>
     );
   }
   return (
-    <div className="w-full max-w-[320px] rounded-lg border border-emerald-200 bg-emerald-50/60 px-3 py-2 flex items-center gap-2.5">
-      <span className="w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center flex-shrink-0">
+    <div
+      className="w-full max-w-[320px] rounded-lg px-3 py-2 flex items-center gap-2.5"
+      style={{ background: SIGNAL.soft, border: `1px solid ${SIGNAL.ring}` }}
+    >
+      <span
+        className="w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0"
+        style={{ background: SIGNAL.base, color: SIGNAL.text }}
+      >
         <CheckIcon size={11} />
       </span>
-      <span className="text-[11px] font-medium text-gray-900 flex-1">Settled to merchant</span>
-      <Pill tone="green">Settled</Pill>
+      <span className="text-[11px] font-medium flex-1" style={{ color: D.text }}>Settled to merchant</span>
+      <span
+        className="font-mono text-[10px] uppercase tracking-wide px-1.5 py-0.5 rounded"
+        style={{ color: SIGNAL.base, background: `${SIGNAL.base}14`, border: `1px solid ${SIGNAL.base}33` }}
+      >
+        Settled
+      </span>
     </div>
   );
 }
