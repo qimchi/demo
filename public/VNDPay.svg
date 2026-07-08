@@ -1,0 +1,9 @@
+<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+<mask id="mask0_597_32541" style="mask-type:luminance" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="65">
+<path d="M0 0H64V64.0036H0V0Z" fill="white"/>
+</mask>
+<g mask="url(#mask0_597_32541)">
+<path fill-rule="evenodd" clip-rule="evenodd" d="M-16.0049 0H80.0042V64.0036H-16.0049V0Z" fill="#DA251D"/>
+<path fill-rule="evenodd" clip-rule="evenodd" d="M43.6964 47.6394L32.4969 39.2766L21.3606 47.7207L25.5062 33.9934L14.3789 25.5222L28.1435 25.4048L32.4066 11.7227L36.769 25.3777L50.5336 25.3958L39.4695 33.9483L43.6964 47.6394Z" fill="#FFFF00"/>
+</g>
+</svg>
